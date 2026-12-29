@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="es"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Rally Nevado III</title>
+<!DOCTYPE html><html lang="es"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Rally Nevado IV</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow:hidden;background:#14203b;color:white;font:900 italic 2.4vmin Arial,sans-serif;--y:#ffcf48;--d:#181c33}
@@ -154,7 +154,8 @@ void main(){
  gl_Position=vec4(v.x*1.82/aspect,v.y*1.82,1.00024*v.z-.4,v.z);
  model=p;wp=w;gl_Position.x+=showroom*.425*v.z;dist=v.z;col=c;
 }`)
-shader(gl.FRAGMENT_SHADER,`
+const derivatives=!!gl.getExtension('OES_standard_derivatives')
+shader(gl.FRAGMENT_SHADER,`${derivatives?'#extension GL_OES_standard_derivatives : enable\n#define GEOMETRY_NORMALS 1':''}
 precision highp float;
 varying vec3 col,local,wp,model;uniform float showroom,vehicle,theme;
 varying float dist;
@@ -166,10 +167,69 @@ float noise(vec2 p){
  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
 }
+uniform vec3 eye,driver;
+uniform sampler2D detailMap,sunMap;
+const vec3 solar=vec3(1.13,1.,.51);
+float visibleSun(vec2 uv,float receiver){
+ float height=texture2D(sunMap,uv).r*102.-40.;
+ return smoothstep(-.54,.35,receiver-height);
+}
+float visibility(vec3 p,vec3 n){
+ vec2 uv=(p.xz+vec2(127.,400.)-solar.xz*p.y)/819.2;
+ float receiver=p.y+.32+.45*(1.-abs(n.y));
+ vec2 u=vec2(.00046,.00024),v=vec2(-u.y,u.x);
+ float s=visibleSun(uv,receiver)*.32;
+ s+=.17*(visibleSun(uv+u,receiver)+visibleSun(uv-u,receiver)+visibleSun(uv+v,receiver)+visibleSun(uv-v,receiver));
+ return s;
+}
+vec3 fresnel(vec3 base,float facing){
+ float f=clamp(1.-facing,0.,1.);
+ return base+(1.-base)*(f*f*f*f*f);
+}
+vec3 relief(vec3 n,vec2 xy,float scale){
+ vec3 t=normalize(cross(abs(n.z)<.94?vec3(0,0,1):vec3(0,1,0),n));
+ return normalize(n+scale*(t*xy.x+cross(n,t)*xy.y));
+}
+vec3 lightSurface(vec3 albedo,vec3 n,vec3 V,float rough,float occl,float lit,float soft,float gloss,float night){
+ vec3 L=normalize(solar),H=normalize(L+V+.0001);
+ float incidence=dot(n,L),diff=max(incidence,0.);
+ float facing=clamp(dot(n,V),0.,1.);
+ vec3 tint=mix(vec3(1.,.948,.846),vec3(.41,.57,.86),night);
+ vec3 ambient=mix(vec3(.52,.61,.76),vec3(.79,.865,.975),n.y*.5+.5);
+ vec3 base=albedo*(ambient*occl*.76+tint*diff*lit*.62);
+ // Dispersión aproximada por luz envolvente y transmisión a contraluz.
+ float back=pow(max(0.,dot(-L,V)),3.);
+ float wrap=max(0.,(incidence+.6)/1.6)-diff;
+ vec3 scatter=mix(vec3(.67,.88,1.),vec3(.84,1.,.39),step(albedo.b,albedo.g));
+ base+=soft*scatter*albedo*(wrap*.61+back*.48+.063)*(.27+.73*lit);
+ float exponent=mix(164.,4.,sqrt(rough));
+ float spec=pow(max(dot(n,H),0.),exponent)*(1.-rough)*(1.-rough);
+ vec3 F=fresnel(vec3(.041),facing);
+ vec3 env=mix(vec3(.105,.15,.218),vec3(.76,.88,1.),smoothstep(-.09,.31,reflect(-V,n).y));
+ base+=tint*lit*spec*(.28+gloss*.68)*smoothstep(.0,.12,incidence);
+ base+=F*env*gloss*(1.-rough)*occl*mix(1.,.49,night);
+ return base;
+}
+
 bool matID(vec3 c){return distance(col*255.,c)<1.1;}
 
 void main(){
  vec3 a=col;
+ vec3 V=normalize(eye-wp);
+ #ifdef GEOMETRY_NORMALS
+ vec3 plane=cross(dFdx(wp),dFdy(wp));
+ vec3 normal=plane*inversesqrt(max(1.e-20,dot(plane,plane)));
+ #else
+ vec3 normal=vehicle>.5?normalize(vec3(model.x,(model.y-.8)*1.6,model.z*.5)+vec3(.0001)):vec3(0.,1.,0.);
+ #endif
+ if(dot(normal,V)<0.)normal=-normal;
+ vec2 mapping=abs(normal.y)>.55?wp.xz:(abs(normal.x)>.65?wp.zy:wp.xy);
+ vec2 texUV=vehicle>.5?(model.xy+model.z*vec2(.31,.78))*.57:mapping*.34;
+ vec4 micro=texture2D(detailMap,texUV);
+ vec4 broad=texture2D(detailMap,texUV*.183);
+ float rough=.79,strength=.42,sss=0.,reflectivity=.17;
+ float shadow=1.;
+ if(dist<120.&&vehicle<1.5)shadow=visibility(wp,normal);
  float x=local.x,z=local.z;
  float night=step(2.5,theme);
  float beam=(1.-smoothstep(.0,1.,abs(x)/(2.1+z*.29)))*smoothstep(8.,13.,z)*(1.-smoothstep(15.,51.,z))*(1.-showroom);
@@ -185,7 +245,7 @@ void main(){
  gl_FragColor=vec4(a,1.);return;
  }
  if(vehicle<.5){
- float grain=hash(floor(wp.xz*64.))-.5;
+ float grain=.74*(micro.a-.915)+.47*(micro.b-.5)+.23*(broad.b-.5);
  vec2 p=wp.xz;
  float n=noise(p*.16),cloud=noise(p*.046);
  float shade=smoothstep(.28,.74,n*.4+.6*cloud+noise(p*.67)*.15);
@@ -200,29 +260,47 @@ void main(){
  a=theme==2.?vec3(.395,.297,.229):vec3(.196,.203,.221);
  a+=.047*n+.041*noise(p*1.58);
  a+=grain*.106*details;
- spec=.052*pow(1.-min(1.,abs(x)*.103),2.);
+ rough=.39+.51*micro.b;strength=.67;reflectivity=.68;
+ a*=.92+.16*broad.b;
  }else if(matID(vec3(41,126,174))||matID(vec3(129,183,206))){
  bool ice=col.r>.42;
  float ripple=noise(p*vec2(1.4,5.)+clock*.8);
- float shine=pow(max(0.,cos(x*.42+1.6*ripple-1.)),9.);
+ rough=ice?.17+.24*micro.b:.055+.07*broad.b;
+ strength=ice?.15:.36;reflectivity=ice?.63:.91;sss=ice?.54:0.;
+ if(!ice)micro.rg=texture2D(detailMap,p*vec2(.091,.38)+clock*vec2(.025,.077)).rg;
  a=mix(vec3(.119,.227,.27),fog,.31+.43*ripple);
  a+=.034*sin(13.*p.y+ripple*4.);
  if(ice)a=mix(a,vec3(.78,.89,1.),.43)+.12*grain;
- spec=shine*.28+.042;
+ spec=.012;
  }else if(matID(vec3(100,59,34))){
  float m=noise(p*3.);
  a=mix(vec3(.164,.077,.038),vec3(.51,.282,.123),m*.89+grain*.22);
- spec=smoothstep(.59,.82,m)*.105;
+ rough=.54-.4*m+.14*micro.b;reflectivity=.84;strength=.65;
  }else if(matID(vec3(148,127,105))||matID(vec3(203,150,85))){
- a*=.64+.5*noise(p*9.)+.32*grain;
+ a*=.64+.5*noise(p*9.)+.32*grain;strength=.95;rough=.65+.3*micro.b;
  }else{
  a*=.91+.14*n+.16*grain*details;
+ bool snow=(theme==.0||theme==3.)&&col.b>col.r&&col.r>.45;
+ bool leaves=col.g>col.r*1.11&&col.g>col.b*1.08;
+ if(snow){sss=.92;rough=.54+.29*micro.b;strength=.29;reflectivity=.32;}
+ if(leaves){sss=.83;strength=.55;rough=.56+.27*micro.b;}
+ if(theme==2.)strength=.85;
  if(col.g>col.r*1.12&&col.g>col.b*1.13)a*=.71+.47*noise(p*2.6)+grain*.22;
  }
- a*=mix(vec3(.54,.63,.78),vec3(1.17,1.09,.98),.22+.78*shade);
+ a*=mix(vec3(.85,.89,.95),vec3(1.11,1.085,1.035),shade);
+ vec4 area=texture2D(cover,(p+vec2(127.,400.))/819.2);
+ float contact=mix(1.,area.r,1.-smoothstep(70.,146.,dist));
+ vec2 footprint=wp.xz-driver.xz;
+ float castSide=dot(footprint,vec2(cos(driver.y),-sin(driver.y)));
+ float along=dot(footprint,vec2(sin(driver.y),cos(driver.y)));
+ vec2 axis=vec2(dot(solar.xz,vec2(cos(driver.y),-sin(driver.y))),dot(solar.xz,vec2(sin(driver.y),cos(driver.y))));
+ vec2 carShade=abs(vec2(castSide,along)+axis*.71)-vec2(1.04,2.12)-abs(axis)*.44;
+ shadow*=.23+.77*smoothstep(-.32,.28,max(carShade.x,carShade.y));
+ normal=relief(normal,(micro.rg*2.-1.)+.36*(broad.rg*2.-1.),strength*details);
+ float cavity=contact*mix(1.,micro.a,.57*details);
+ a=lightSurface(a,normal,V,rough,cavity,shadow,sss,reflectivity,night);
  a*=mix(vec3(1.),vec3(.23,.32,.51),night);
- vec4 area=texture2D(cover,(p+vec2(127.,400.))/819.2);float contact=area.r;
- a*=mix(vec3(.08,.125,.19),vec3(1.),contact);
+
  a+=vec3(1.,.62,.27)*area.a*night*(.15+.72*a.r);
  a+=spec*mix(vec3(.98,.92,.82),vec3(.25,.41,.62),night);
  a+=vec3(.39,.36,.29)*beam*(.53+night*1.47);
@@ -248,6 +326,13 @@ void main(){
  a+=.125*pow(max(0.,sin(u*.63)),12.);
  a*=1.-.54*night;
  }
+ bool glass=model.y>1.045&&model.y<1.616&&col.b>col.r*1.74&&col.g>col.r*1.37&&col.b<.51&&col.r>.038;
+ float clearcoat=glass?1.:smoothstep(.075,.47,max(col.r,max(col.g,col.b)));
+ float dirt=mud*(1.-smoothstep(.31,.93,model.y));
+ rough=mix(.78,glass?.06:.155,clearcoat)+.095*(micro.b-.5)+.14*dirt;
+ float ao=mix(.51,1.,smoothstep(.08,.74,model.y))*(.92+.08*micro.a);
+ normal=relief(normal,micro.rg*2.-1.,glass?.004:.022+dirt*.15);
+ a=lightSurface(a,normal,V,rough,ao,shadow,0.,.11+.87*clearcoat,night);
  if(col.r>.8&&col.g<.3)a.r+=.15;
  if(model.y<1.04&&model.y>.6&&abs(model.x)>.82){
  float glint=pow(max(.0,1.-abs(model.y-.848+.042*sin(wp.x*.6+wp.z*.3))*6.),5.);
@@ -271,18 +356,93 @@ function box(x,y,z,w,h,d,k,t=1){
  let r=w/2,s=d/2,f=y-h/2,g=y+h/2,A=[x-r,f,z-s],B=[x+r,f,z-s],C=[x+r,f,z+s],D=[x-r,f,z+s],E=[x-r*t,g,z-s*t],F=[x+r*t,g,z-s*t],G=[x+r*t,g,z+s*t],H=[x-r*t,g,z+s*t]
  quad(A,B,F,E,k,.9);quad(B,C,G,F,k,.68);quad(D,C,G,H,k,.83);quad(A,D,H,E,k,.79);quad(E,F,G,H,k)}
 function cone(x,y,z,r,h,k,n=7){for(let i=0;i<n;i++){let a=i*2*PI/n,b=(i+1)*2*PI/n;tri([x+r*cos(a),y,z+r*sin(a)],[x+r*cos(b),y,z+r*sin(b)],[x,y+h,z],k,.83+.15*cos(a+2))}}
-function mesh(){let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);let count=verts.length/6;verts=[];return {buf,count}}
+function mesh(){if(baking){bakeTriangles(verts,true);bakeTriangles(verts,false)}let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);let count=verts.length/6;verts=[];return {buf,count}}
 function draw(m){gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);for(let i=0;i<2;i++){let p=gl.getAttribLocation(prog,i?'c':'p');gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,i*12)}gl.drawArrays(gl.TRIANGLES,0,m.count)}
+// Textura periódica RGBA. RG = normal tangente, B = rugosidad, A = cavidades.
+let detailTex,sunTex,lightDepth,heightField,materialData,baking=false
+const sunSize=2048
+function uploadMap(unit,old,n,format,pixels,repeat){
+ let tex=old||gl.createTexture()
+ gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,repeat?gl.REPEAT:gl.CLAMP_TO_EDGE)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,repeat?gl.REPEAT:gl.CLAMP_TO_EDGE)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,repeat?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR)
+ gl.texImage2D(gl.TEXTURE_2D,0,format,n,n,0,format,gl.UNSIGNED_BYTE,pixels)
+ if(repeat)gl.generateMipmap(gl.TEXTURE_2D)
+ gl.activeTexture(gl.TEXTURE0)
+ return tex
+}
+function materialAtlas(){
+ let n=256,heights=new Float32Array(n*n),m=materialData=new Uint8Array(n*n*4),seed4=939
+ for(let scale=4,amp=.41;scale<=256;scale*=2,amp*=.707){
+ let grid=Float32Array.from({length:scale*scale},()=>((seed4=seed4*16807%2147483647)/2147483647)-.5)
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+ let x=i*scale/n,y=j*scale/n,u=floor(x),v=floor(y),s=x-u,t=y-v
+ s*=s*(3-2*s);t*=t*(3-2*t)
+ let a=v*scale,b=((v+1)%scale)*scale,c=(u+1)%scale
+ heights[j*n+i]+=amp*mix(mix(grid[a+u],grid[a+c],s),mix(grid[b+u],grid[b+c],s),t)
+ }}
+ function H(i,j){return heights[(j&255)*256+(i&255)]}
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+ let k=4*(j*n+i),h=H(i,j),x=H(i-1,j)-H(i+1,j),z=H(i,j-1)-H(i,j+1)
+ let f=1/hypot(x,z,.14)
+ m[k]=127.5*(1+x*f);m[k+1]=127.5*(1+z*f)
+ m[k+2]=255*clamp(.51+1.75*h+.8*abs(z),.03,.98)
+ m[k+3]=255*clamp(1+3*(h-.25*(H(i-2,j)+H(i+2,j)+H(i,j-2)+H(i,j+2))),.38,1)
+ }
+ detailTex=uploadMap(1,detailTex,n,gl.RGBA,m,true)
+ gl.uniform1i(U('detailMap'),1);gl.uniform1i(U('sunMap'),2)
+}
+materialAtlas()
+// Proyección ortográfica de la geometría estática sobre el plano de la luz y en planta.
+function bakeTriangles(v,light){
+ let res=light?sunSize:1024,out=light?lightDepth:heightField,k=res/819.2
+ for(let i=0;i<v.length;i+=18){
+ let ay=v[i+1],by=v[i+7],cy=v[i+13]
+ let a=light?ay:0,b=light?by:0,c=light?cy:0
+ let ax=(v[i]+127-a*1.13)*k-.5,az=(v[i+2]+400-a*.51)*k-.5
+ let bx=(v[i+6]+127-b*1.13)*k-.5,bz=(v[i+8]+400-b*.51)*k-.5
+ let cx=(v[i+12]+127-c*1.13)*k-.5,cz=(v[i+14]+400-c*.51)*k-.5
+ let x0=max(0,Math.ceil(min(ax,bx,cx))),x1=min(res-1,max(ax,bx,cx))
+ let y0=max(0,Math.ceil(min(az,bz,cz))),y1=min(res-1,max(az,bz,cz))
+ if(x1<x0||y1<y0)continue
+ bx-=ax;cx-=ax;bz-=az;cz-=az
+ let d=bx*cz-cx*bz
+ if(abs(d)<.0001)continue
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+ let u=((x-ax)*cz-(y-az)*cx)/d,w=((y-az)*bx-(x-ax)*bz)/d
+ if(u>=0&&w>=0&&u+w<=1){
+ let h=ay+u*(by-ay)+w*(cy-ay),p=y*res+x
+ out[p]=max(out[p],clamp(Math.round((h+40)*2.5),0,255))
+ }}
+ }
+}
+function indirect(){
+ let dirs=[1,-1,1024,-1024,1023,-1023,1025,-1025]
+ for(let i=8200;i<heightField.length-8200;i++){
+ let h=heightField[i];if(!h)continue
+ let sum=0
+ for(let d of dirs){
+ let rise=max(0,(heightField[i+d*2]-h-1)*.25,(heightField[i+d*5]-h-1)*.1)
+ sum+=rise/Math.sqrt(1+rise*rise)
+ }
+ field[i]=floor(field[i]*(1-.078*sum))
+ }
+ heightField=null
+ sunTex=uploadMap(2,sunTex,sunSize,gl.LUMINANCE,lightDepth,false)
+}
+
 let N,route,chunks,mountains,gate,bounds
 let occlusion,field,illum
 const size=1024
 function shadeStamp(x,z,r,span,depth=.55){
- let X=(x+127)*1.25,Z=(z+400)*1.25,L=span*1.25,R=r*1.25
+ let X=(x+127)*1.25,Z=(z+400)*1.25,L=0,R=r*1.62
  for(let j=max(0,floor(Z-R-L*.36));j<=min(size-1,Z+R);j++){
  for(let i=max(0,floor(X-R-L));i<=min(size-1,X+R);i++){
  let t=clamp(((X-i)+.36*(Z-j))/max(1,L*1.1296),0,1)
  let a=(i-X+L*t)/R,b=(j-Z+L*t*.36)/R
- let dark=depth*clamp((1-t*.48)*(1.4-a*a-b*b),0,1)
+ let dark=depth*.68*clamp(1-a*a-b*b,0,1)
  if(dark>0)field[j*size+i]=min(field[j*size+i],floor(255*(1-dark)))
  }}
 }
@@ -370,7 +530,7 @@ function extras(q){
 
 function build(){
  if(chunks)for(let m of [...chunks.map(c=>c.m),mountains,gate])gl.deleteBuffer(m.buf)
- illum=new Uint8Array(1024*1024);field=new Uint8Array(1024*1024).fill(255);seed=37+track*12
+ baking=true;lightDepth=new Uint8Array(sunSize*sunSize);heightField=new Uint8Array(size*size);illum=new Uint8Array(1024*1024);field=new Uint8Array(1024*1024).fill(255);seed=37+track*12
  const path=[[[0,0],[0,105],[45,180],[144,190],[191,258],[265,275],[315,208],[290,119],[345,41],[337,-49],[258,-83],[190,-36],[132,-66],[132,-155],[65,-206],[5,-160]]
  ,[[0,0],[0,91],[55,192],[141,206],[184,164],[165,112],[93,81],[103,17],[201,9],[272,86],[358,78],[392,10],[333,-81],[212,-102],[128,-175],[36,-127]],
  [[0,0],[0,196],[62,297],[186,308],[274,198],[470,147],[541,39],[479,-53],[364,-21],[257,103],[159,49],[185,-86],[292,-155],[261,-251],[106,-247],[13,-150]],
@@ -469,7 +629,7 @@ for(let i=0;i<64;i++){
  }
  for(let i=0;i<76;i++){let a=i*2*PI/76,h=170+rand()*153,x=(bounds[0]+bounds[1])*.5+665*sin(a),z=18+665*cos(a)
  cone(x,-125,z,213,h,tracks[track][5],11);cone(x,h*.65-125,z,77,h*.36,track===0||track===3?0xd4e6ff:tracks[track][4],11)}
-mountains=mesh()
+baking=false;mountains=mesh();baking=true
 place(0,0)
 for(let k of [-1,1]){box(k*6.95,3.2,0,1,6.5,1.1,0x951438);for(let y of [.6,1.75,4.8])box(k*6.95,y,0,1.05,.32,1.15,y===1.75?snow:gold)}
 for(let k of [-1,1])for(let i=0;i<6;i++)for(let j=0;j<2;j++)box(k*(4.5+i*.4),5.54+j*.4,-.52,.4,.4,.05,(i+j)%2?snow:dark)
@@ -477,7 +637,7 @@ box(0,6.05,0,15,1.64,1,0x891837)
 for(let i=-12;i<12;i++)for(let j=0;j<2;j++)box(i*.5+.25,.028,j*.5-.5,.5,.012,.5,(i+j)%2?snow:dark)
 const letters=['10001110111010110001100011000110001','11111100001000011110100001000011111','11111001000010000100001000010000100','01110100011000111111100011000110001']
 for(let f of [-1,1])for(let i=0;i<4;i++)for(let j=0;j<35;j++)if(letters[i][j]==='1')box(-f*(i*6+j%5-11.0)*.179,6.06+(3-floor(j/5))*.167,f*.52,.185,.171,.037,gold)
-gate=mesh();lamp(-5,0,15);lamp(5,0,15);uploadShade()
+gate=mesh();baking=false;indirect();lamp(-5,0,15);lamp(5,0,15);uploadShade()
 }
 function pos(s){let i=(s%N+N)%N,n=floor(i);return route[n].map((v,k)=>mix(v,route[(n+1)%N][k],i-n))}
 function dir(s,h=2){let a=pos(s-h),b=pos(s+h);return atan2(b[0]-a[0],b[2]-a[2])}
@@ -837,7 +997,7 @@ function render(){
  d=3.14159+view;let len=lenMenu()
  eye=point(s,0,1.97);eye[0]-=sin(d)*len;eye[2]-=cos(d)*len;eye[1]-=slope(s)*cos(d)*len
  }
- gl.uniform1f(U('mud'),grime);gl.uniform1f(U('clock'),t);gl.uniform1f(U('wheel'),wheelPhase)
+ let center=point(s,x);uni('driver',center[0],dir(s)+heading,center[2]);gl.uniform1f(U('mud'),grime);gl.uniform1f(U('clock'),t);gl.uniform1f(U('wheel'),wheelPhase)
  gl.uniform1f(U('vehicle'),0);gl.uniform1f(U('theme'),track);gl.uniform1f(U('showroom'),menu?1:0)
  gl.clearColor(...[[.54,.72,.92,1],[.54,.8,.96,1],[.99,.72,.45,1],[.03,.052,.145,1]][track])
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);uni('eye',...eye);uni('rot',d,menu?Math.atan((eye[1]-pos(s)[1]-.85)/lenMenu()):.323-slope(s)*.88,0);uni('origin',0,0,0);uni('angle',0,0,0)
@@ -912,7 +1072,7 @@ function installInfo(){
  pen.fillStyle='#be173c';pen.transform(1,0,-.25,1,0,0);pen.fillRect(120,0,104,512)
  pen.fillStyle='#ffca36';pen.fillRect(244,0,40,512);pen.fillStyle='white';pen.font='900 220px Arial';pen.fillText('RN',147,333)
  let url=icon.toDataURL(),link=document.createElement('link');link.rel='apple-touch-icon';link.href=url;document.head.appendChild(link)
- let m=document.createElement('link');m.rel='manifest';m.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:'Rally Nevado III',short_name:'Rally Nevado',display:'standalone',orientation:'landscape',background_color:'#190e18',theme_color:'#190e18',start_url:location.href.split('#')[0],icons:[{src:url,sizes:'512x512',type:'image/png'}]}));document.head.appendChild(m)
+ let m=document.createElement('link');m.rel='manifest';m.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:'Rally Nevado IV',short_name:'Rally Nevado',display:'standalone',orientation:'landscape',background_color:'#190e18',theme_color:'#190e18',start_url:location.href.split('#')[0],icons:[{src:url,sizes:'512x512',type:'image/png'}]}));document.head.appendChild(m)
 }
 if(typeof location!=='undefined')installInfo()
 var then=performance.now()
