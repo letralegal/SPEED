@@ -1,0 +1,51 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "accessCode": {
+      ".read": false,
+      ".write": false
+    },
+    "authorizedUsers": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.isString() && newData.val() === root.child('accessCode').val()"
+      }
+    },
+    "records": {
+      ".read": "auth != null && root.child('authorizedUsers').child(auth.uid).val() === root.child('accessCode').val()",
+      "$id": {
+        ".write": "auth != null && root.child('authorizedUsers').child(auth.uid).val() === root.child('accessCode').val() && newData.child('uid').val() === auth.uid && $id.beginsWith(auth.uid + '_')",
+        ".validate": "newData.hasChildren(['uid','name','face']) && newData.child('name').isString() && newData.child('name').val().length <= 80 && newData.child('face').isNumber()"
+      }
+    },
+    "ghosts": {
+      ".read": "auth != null && root.child('authorizedUsers').child(auth.uid).val() === root.child('accessCode').val()",
+      "$map": {
+        ".write": "auth != null && root.child('authorizedUsers').child(auth.uid).val() === root.child('accessCode').val() && newData.child('uid').val() === auth.uid && (!data.exists() || newData.child('ms').val() < data.child('ms').val())",
+        ".validate": "newData.hasChildren(['uid','id','name','ms','model','path']) && newData.child('ms').isNumber() && newData.child('ms').val() > 0 && newData.child('path').isString() && newData.child('path').val().length <= 700000"
+      }
+    },
+    "members": {
+      ".read": "auth != null && root.child('authorizedUsers').child(auth.uid).val() === root.child('accessCode').val()",
+      "$uid": {
+        ".write": "auth != null && root.child('authorizedUsers').child(auth.uid).val() === root.child('accessCode').val() && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['name','at']) && newData.child('name').isString() && newData.child('at').isNumber()"
+      }
+    },
+    "room": {
+      ".read": "auth != null && root.child('authorizedUsers').child(auth.uid).val() === root.child('accessCode').val()",
+      ".write": "auth != null && root.child('authorizedUsers').child(auth.uid).val() === root.child('accessCode').val() && ((!data.exists() || data.child('expires').val() <= now) && newData.child('host').val() === auth.uid || data.child('host').val() === auth.uid || (data.child('players').child(auth.uid).val() === true && newData.child('id').val() === data.child('id').val() && newData.child('expires').val() <= now))",
+      ".validate": "newData.hasChildren(['id','host','phase','expires','players']) && newData.child('expires').isNumber()"
+    },
+    "races": {
+      "$race": {
+        ".read": "auth != null && root.child('authorizedUsers').child(auth.uid).val() === root.child('accessCode').val()",
+        "$uid": {
+          ".write": "auth != null && root.child('authorizedUsers').child(auth.uid).val() === root.child('accessCode').val() && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['name','model','colors','f','at','done']) && newData.child('at').isNumber() && newData.child('done').isNumber()"
+        }
+      }
+    }
+  }
+}
