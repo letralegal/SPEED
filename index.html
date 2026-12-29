@@ -36,7 +36,7 @@ h1{font-size:8vmin;margin:0;color:var(--y)}
 #veil button{padding:2.5vmin;font-size:3.3vmin}
 #resume{color:#161a34;background:var(--y)}
 #rotate{display:none}
-@media(orientation:portrait){#rotate{display:grid;font-size:5vw}}
+
 </style>
 <canvas id=world></canvas><meta name="apple-mobile-web-app-title" content="Rally"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#190e18">
 <style>
@@ -44,21 +44,21 @@ html,body{height:100%;width:100%;overscroll-behavior:none;-webkit-touch-callout:
 #home{position:absolute;inset:0;background:linear-gradient(90deg,#100915f5 0%,#260e1ee6 27%,#260d1a88 45%,transparent 67%),linear-gradient(0deg,#10081880,transparent 34%)}
 #home button,#veil button{font-weight:1000;letter-spacing:-.07em;text-transform:uppercase;border:1px solid #fff3;transition:filter .2s}
 #home button:hover{filter:brightness(1.14)}
-#panel{position:absolute;left:max(6vw,env(safe-area-inset-left));width:41vw;bottom:6vh}
-#title{position:absolute;top:6vh;left:max(6vw,env(safe-area-inset-left));font:italic 1000 min(6.5vw,12vh)/.83 Arial,sans-serif;letter-spacing:-.09em;color:white;text-shadow:.04em .06em #851831;transform:skew(-4deg)}
+#panel{position:absolute;left:max(6vmax,env(safe-area-inset-left));width:41vmax;bottom:6vmin}
+#title{position:absolute;top:6vmin;left:max(6vmax,env(safe-area-inset-left));font:italic 1000 min(6.5vmax,12vmin)/.83 Arial,sans-serif;letter-spacing:-.09em;color:white;text-shadow:.04em .06em #851831;transform:skew(-4deg)}
 #title b{color:#ffcc41}
-#title small{display:block;margin:2.2vh 0;color:white;letter-spacing:.28em;font-size:2.1vmin}
-#tag{position:absolute;right:max(5vw,env(safe-area-inset-right));top:6vh;background:#230d1acf;display:flex;align-items:center;gap:1.4vmin;padding:1.6vmin 2.6vmin;border-radius:1.2vmin;transform:skew(-7deg);font-size:3vmin}
+#title small{display:block;margin:2.2vmin 0;color:white;letter-spacing:.28em;font-size:2.1vmin}
+#tag{position:absolute;right:max(5vmax,env(safe-area-inset-right));top:6vmin;background:#230d1acf;display:flex;align-items:center;gap:1.4vmin;padding:1.6vmin 2.6vmin;border-radius:1.2vmin;transform:skew(-7deg);font-size:3vmin}
 #tag i{width:5vmin;height:3.4vmin;background:linear-gradient(90deg,#da1533 33%,white 33% 67%,#da1533 67%)}
 #detail{display:flex;align-items:center;justify-content:space-between;border-left:.65vmin solid var(--y);background:#2a0a18de;border-radius:.7vmin 2vmin 2vmin .7vmin;padding:2vmin 2.6vmin;height:15vmin}
-#detail strong{display:block;font-size:min(4.65vmin,2.75vw);letter-spacing:-.06em}
-#detail small{font-size:min(2vmin,1.26vw);color:#ffde8c;letter-spacing:.09em}
-#outline{width:10vw;height:12vmin}
+#detail strong{display:block;font-size:min(4.65vmin,2.75vmax);letter-spacing:-.06em}
+#detail small{font-size:min(2vmin,1.26vmax);color:#ffde8c;letter-spacing:.09em}
+#outline{width:10vmax;height:12vmin}
 #choices{display:grid;grid-template-columns:repeat(4,1fr);gap:1.1vmin;margin:2vmin 0 3vmin}
 #choices button{height:15vmin;position:relative;overflow:hidden;border:.53vmin solid #fff4;background:#2a1c28;border-radius:1.6vmin}
 #choices button.selected,#paint button.selected{border-color:var(--y);box-shadow:0 0 0 .3vmin var(--y)}
 #choices svg{position:absolute;inset:0;width:100%;height:100%}
-#choices span{position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(transparent,#12091ef7);padding:3vmin 0 1.4vmin;font-size:min(2.5vmin,1.6vw);text-shadow:0 .25vmin #131427}
+#choices span{position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(transparent,#12091ef7);padding:3vmin 0 1.4vmin;font-size:min(2.5vmin,1.6vmax);text-shadow:0 .25vmin #131427}
 #home .go,#resume{background:linear-gradient(#ffe791,#ffba29);color:#250d14;box-shadow:inset 0 0 0 .55vmin #fff5,0 .85vmin #9b5014}
 #home .go{width:100%;height:12vmin;transform:skew(-8deg);font-size:5.4vmin}
 .row{display:flex;gap:2vmin;margin-top:2.8vmin}
@@ -76,7 +76,7 @@ html,body{height:100%;width:100%;overscroll-behavior:none;-webkit-touch-callout:
 #turn{left: max(5vmin,calc(env(safe-area-inset-left) + 2vmin))}
 #drive{right:max(5vmin,calc(env(safe-area-inset-right) + 2vmin))}
 #map{width:31vmin;height:26vmin}
-@media(max-aspect-ratio:3/2){#panel{width:46vw;left:3vw}#title{left:3vw}#turn button{width:16vmin}#drive button{width:14vmin}}
+@media(min-aspect-ratio:2/3) and (max-aspect-ratio:3/2){#panel{width:46vmax;left:3vmax}#title{left:3vmax}#turn button{width:16vmin}#drive button{width:14vmin}}
 </style>
 <style>
 #drive .stack{display:flex;flex-direction:column;align-items:center;gap:2.1vmin}
@@ -95,20 +95,20 @@ html,body{height:100%;width:100%;overscroll-behavior:none;-webkit-touch-callout:
 #wheels i{background:#e8eefb;border-radius:.3vmin;height:1.7vmin}
 #surface{font:bold 1.93vmin Arial;letter-spacing:.045em}
 #cue{top:29vmin;font-size:3vmin}
-#help{max-width:92vw;line-height:1.55}
+#help{max-width:92vmax;line-height:1.55}
 #info{font-size:2.9vmin}
 </style>
 <style>
 #rotate{display:none}
-#title{font-size:min(9vw,14vmin);animation:sweep .65s both;letter-spacing:-.09em}
+#title{font-size:min(9vmax,14vmin);animation:sweep .65s both;letter-spacing:-.09em}
 #title b{font-size:.7em;letter-spacing:-.15em;padding-right:.26em}
-#tag{top:max(3vmin,env(safe-area-inset-top));font-size:2.7vmin;border:1px solid #fff4;min-height:8vmin;max-width:42vw;padding:1vmin 2vmin}
+#tag{top:max(3vmin,env(safe-area-inset-top));font-size:2.7vmin;border:1px solid #fff4;min-height:8vmin;max-width:42vmax;padding:1vmin 2vmin}
 #tag svg,.person svg,.rank svg,.faces svg{width:6vmin;height:6vmin;flex:none}
 #tag span,.rank span,.person span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #panel{animation:sweep .62s .05s both}
 #home .go{position:relative;overflow:hidden}
 #home .go:after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 43%,#fff9 50%,transparent 57%);animation:shine 4s infinite}
-#board{position:absolute;bottom:4vh;right:max(4vw,env(safe-area-inset-right));background:#120f20e6;padding:1.45vmin 2.4vmin;border-radius:2vmin;width:36vw;border:1px solid #fff3;animation:raise .55s both}
+#board{position:absolute;bottom:4vmin;right:max(4vmax,env(safe-area-inset-right));background:#120f20e6;padding:1.45vmin 2.4vmin;border-radius:2vmin;width:36vmax;border:1px solid #fff3;animation:raise .55s both}
 #board header{color:#ffda76;font:900 1.96vmin Arial;letter-spacing:.12em;margin-bottom:.55vmin}
 .rank{display:flex;align-items:center;gap:1.5vmin;border-top:1px solid #ffffff26;font-size:2.55vmin;min-height:5.6vmin;font-style:normal}
 .rank svg{width:4.5vmin;height:4.5vmin}
@@ -119,13 +119,13 @@ html,body{height:100%;width:100%;overscroll-behavior:none;-webkit-touch-callout:
 .scroll,.scroll *{touch-action:pan-y}
 .scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffbd43 transparent}
 #leaders{max-height:18vmin}
-#picker{z-index:12;position:fixed;inset:0;background:radial-gradient(ellipse at 25% 0%,#782737ab,transparent 67%),#120815cf;display:grid;place-items:center;padding:max(3vmin,env(safe-area-inset-top)) 4vw max(3vmin,env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
-.sheet{width:min(91vw,94vmin);max-height:90dvh;background:linear-gradient(155deg,#36172aef,#130d19f5);border:1px solid #ffffff30;box-shadow:0 3vmin 8vmin #0007;border-radius:4vmin;padding:4vmin;animation:raise .44s both}
+#picker{z-index:12;position:fixed;inset:0;background:radial-gradient(ellipse at 25% 0%,#782737ab,transparent 67%),#120815cf;display:grid;place-items:center;padding:max(3vmin,env(safe-area-inset-top)) 4vmax max(3vmin,env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+.sheet{width:min(91vmax,94vmin);max-height:90dvmin;background:linear-gradient(155deg,#36172aef,#130d19f5);border:1px solid #ffffff30;box-shadow:0 3vmin 8vmin #0007;border-radius:4vmin;padding:4vmin;animation:raise .44s both}
 .sheet header{display:flex;align-items:center;justify-content:space-between;margin-bottom:2vmin}
 .sheet h2{font-size:5.4vmin;margin:0;letter-spacing:-.055em}
 .sheet small{color:#ffd45c;font-size:2.15vmin}
 .sheet button{background:#ffffff13;box-shadow:none;border:1px solid #ffffff25;padding:1.65vmin 2vmin;font-size:2.9vmin}
-#list{max-height:45dvh}
+#list{max-height:45dvmin}
 .person{display:flex;gap:1.3vmin;margin:1.2vmin 0}
 .person button:first-child{display:flex;flex:1;min-width:0;align-items:center;text-align:left;gap:2vmin;font-size:3.6vmin}
 .person button:first-child:after{content:'›';margin-left:auto;color:var(--y);font-size:5vmin}
@@ -137,7 +137,7 @@ html,body{height:100%;width:100%;overscroll-behavior:none;-webkit-touch-callout:
 .faces svg{display:block;margin:0 auto 1vmin;width:8vmin;height:8vmin}
 #err,#warning{color:#ffd26a;font-size:2.6vmin}
 #warning{position:fixed;bottom:1vmin;z-index:15;left:50%;transform:translateX(-50%);background:#281320}
-#ghostTag{position:absolute;transform:translate(-50%,-100%);background:#0a1c30e6;border:1px solid #4fe9ff;color:#adf7ff;max-width:33vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:900 2.18vmin Arial;padding:.7vmin 1.8vmin;border-radius:2vmin}
+#ghostTag{position:absolute;transform:translate(-50%,-100%);background:#0a1c30e6;border:1px solid #4fe9ff;color:#adf7ff;max-width:33vmax;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:900 2.18vmin Arial;padding:.7vmin 1.8vmin;border-radius:2vmin}
 #veil.result{background:linear-gradient(110deg,#1a0918dc,#390d20bb);overflow:hidden;gap:1.65vmin}
 .result #heading{animation:raise .6s both;font-size:9vmin}
 .result #info{animation:raise .65s .2s both}
@@ -146,59 +146,14 @@ html,body{height:100%;width:100%;overscroll-behavior:none;-webkit-touch-callout:
 #sparks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #sparks i{width:1vmin;height:2vmin;position:absolute;top:-3vmin;animation:fall 3s ease-in both}
 #info strong{display:block;color:var(--y);font-size:4.2vmin}
-@keyframes fall{to{transform:translate(9vw,110vh) rotate(760deg)}}
+@keyframes fall{to{transform:translate(9vmax,110vmin) rotate(760deg)}}
 @keyframes race{to{background-position:24vmin 0}}
 @keyframes raise{from{opacity:0;translate:0 3vmin}}
 @keyframes sweep{from{opacity:0;translate:-8vmin 0}}
 @keyframes shine{0%{transform:translateX(-100%)}45%,100%{transform:translateX(100%)}}
 #loading{position:fixed;inset:0;display:grid;place-content:center;background:#180a19df;color:#ffc942;z-index:18;font-size:5vmin}
 #loading:after{content:'';height:.6vmin;background:#ffc942;animation:shine 1.3s infinite}
-@media(orientation:portrait){
-#home{background:linear-gradient(#190b20a6,transparent 26%,#190b20a6 40%,#180b17fa 66%)}
-#title{top:max(3vh,env(safe-area-inset-top));left:5vw;font-size:10.5vw}
-#title small{display:none}
-#tag{top:max(3.3vh,env(safe-area-inset-top));right:5vw;font-size:3.6vw;max-width:45vw;padding:1.6vw 3vw}
-#board{top:37.5%;bottom:auto;left:5vw;width:90vw;padding:1vh 3vw}
-#board header{font-size:1.35vh}
-#leaders{max-height:11.4vh}
-.rank{min-height:3.7vh;font-size:min(3.5vw,2.2vh)}
-.rank svg{height:3vh;width:3vh}
-#panel{width:90vw;left:5vw;bottom:max(2.3vh,env(safe-area-inset-bottom))}
-#detail{height:8.3vh;padding:1.5vh 3vw}
-#detail strong{font-size:min(5.4vw,3.4vh)}
-#detail small{font-size:min(2.8vw,1.65vh)}
-#outline{height:7.6vh;width:21vw}
-#choices{gap:1.65vw;margin:1.45vh 0 1.8vh}
-#choices button{height:8.4vh}
-#choices span{font-size:min(3.4vw,2vh)}
-#home .go{height:7.7vh;font-size:4vh}
-.row{margin-top:1.75vh}
-.row button{height:5.9vh;font-size:min(4vw,2.45vh)}
-#custom{background:#220e1bdd;padding:4vmin;border-radius:3vmin}
-#paint button{height:6vh}
-#clock{top:max(2vh,env(safe-area-inset-top));font-size:7.2vw}
-#delta{font-size:2.65vw}
-#actions{top:max(2vh,env(safe-area-inset-top));right:3vw}
-#stats{top:max(2vh,env(safe-area-inset-top));left:2vw;font-size:2.35vw;padding:1.2vw}
-#surface{font-size:2.1vw}
-#map{top:calc(12vw + max(2vh,env(safe-area-inset-top)));right:1vw;width:35vw;height:30vw}
-#cue{top:calc(24vw + max(2vh,env(safe-area-inset-top)));left:2vw}
-#turn,#drive{bottom:max(5vh,calc(env(safe-area-inset-bottom) + 3vw));gap:2vw}
-#turn{left:3vw}#drive{right:3vw}
-#turn button{height:24vw;width:20vw}
-#drive button{width:18vw}#drive #hand{height:18vw}#drive #brake{height:19vw}#drive #gas{height:40vw}
-#speed{bottom:max(5vh,calc(env(safe-area-inset-bottom) + 3vw));left:52%;font-size:3.65vw;padding:1vw 0 2vw;width:13vw;min-width:13vw;white-space:nowrap}
-#gear{font-size:2.95vw;padding-right:.7vw}#speed small{display:none}
-#note{bottom:calc(29vw + max(5vh,env(safe-area-inset-bottom)));left:30%;max-width:55vw;white-space:normal;font-size:3vw}
-#ghostTag{font-size:3vw}
-#veil button{height:auto;min-width:65vw;padding:3.4vw;font-size:4.1vw}
-#info{font-size:3.6vw}#help{display:none}
-.sheet{width:92vw;padding:5vw}
-.sheet h2{font-size:6.8vw}.sheet small{font-size:2.8vw}
-.person button:first-child{font-size:5vw}
-.person button,.sheet .primary,.faces button{padding:3vw;font-size:3.8vw}
-.person svg{height:9vw;width:9vw}
-}
+
 </style>
 <section id=picker>
 <div class="sheet scroll">
@@ -225,43 +180,28 @@ html,body{height:100%;width:100%;overscroll-behavior:none;-webkit-touch-callout:
 #specTitle{display:flex;justify-content:space-between;align-items:center;font:900 2.1vmin Arial;color:#ffda76;letter-spacing:.09em}
 #modelLine{display:flex;align-items:center;justify-content:space-between;gap:1vmin;margin:1.6vmin 0}
 #modelLine button{font:900 5.4vmin/1 Arial;width:8.3vmin;height:8.3vmin;background:#9b203a;flex:none}
-#modelName{font-size:min(4.1vmin,2.65vw);line-height:1.1}
+#modelName{font-size:min(4.1vmin,2.65vmax);line-height:1.1}
 #modelLine div{text-align:center}
 #topSpeed{display:block;font-size:2.15vmin;letter-spacing:.03em;color:#a2ecff;margin-top:.6vmin}
 #bars{padding:.7vmin 0}
-.attr{display:grid;grid-template-columns:31% 1fr 8%;gap:1.25vmin;align-items:center;font:700 min(2.42vmin,1.53vw) Arial;height:4.3vmin}
+.attr{display:grid;grid-template-columns:31% 1fr 8%;gap:1.25vmin;align-items:center;font:700 min(2.42vmin,1.53vmax) Arial;height:4.3vmin}
 .attr i{height:1.45vmin;background:#fff2;overflow:hidden;border-radius:.6vmin}
 .attr em{display:block;height:100%;background:linear-gradient(90deg,#ef853b,#ffd355);border-radius:.6vmin}
 .attr b{text-align:right;color:#ffda65}
 #custom .row{margin:1.45vmin 0;gap:1vmin}
-#custom .row button{height:6.5vmin;font-size:min(2.6vmin,1.65vw);transform:none;letter-spacing:-.045em}
+#custom .row button{height:6.5vmin;font-size:min(2.6vmin,1.65vmax);transform:none;letter-spacing:-.045em}
 #custom #paint{margin:2vmin 0;gap:1.35vmin}
 #custom #paint button{height:6.7vmin}
 #home #custom .go{height:8vmin;transform:none;font-size:3.4vmin}
 #archive{font:700 2.3vmin Arial;margin-top:1vmin}
 #archive div{display:flex;justify-content:space-between;padding:.75vmin 0;gap:2vmin}
 #archive summary{cursor:pointer;color:#ffe18c}
-@media(orientation:portrait){
-#nitro{bottom:calc(max(5vh,calc(env(safe-area-inset-bottom) + 3vw)) + 26vw);left:3vw;width:32vw;height:12vw}
-#note{bottom:calc(max(5vh,calc(env(safe-area-inset-bottom) + 3vw)) + 40vw);left:26%;max-width:46vw;font-size:2.9vw}
-#home.garaging #panel{bottom:max(2.4vh,env(safe-area-inset-bottom));transform:none}
-#custom{padding:1.7vh 4vw}
-#specTitle{font-size:min(3vw,1.55vh)}
-#modelLine{margin:1vh 0}
-#modelLine button{height:5.7vh;width:12vw;font-size:4.4vh}
-#modelName{font-size:min(5vw,3.1vh)}
-#topSpeed{font-size:1.5vh}
-.attr{height:3vh;font-size:min(3.3vw,1.9vh)}
-#custom .row button{font-size:min(3.2vw,1.8vh);height:4.5vh}
-#custom #paint button{height:4.8vh}
-#custom #paint{margin:1.4vh 0;gap:1vh}
-#home #custom .go{height:5.5vh;font-size:2.5vh}
-}
+
 </style>
 <style>
 html,body{touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 #atmos{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-#board{width:40vw;right:3vw;padding:1.4vmin 2vmin}
+#board{width:40vmax;right:3vmax;padding:1.4vmin 2vmin}
 #leaders{max-height:20.3vmin}
 .rank{min-height:6.55vmin;gap:1.1vmin;font-size:2.48vmin}
 .rank strong{text-align:right;white-space:nowrap}
@@ -272,7 +212,7 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:10
 .m3{background:linear-gradient(135deg,#ffe2ba,#d88147 65%,#a75229)}
 #weather{color:#fff4ce;font:800 1.82vmin Arial;display:block;margin-top:.5vmin;letter-spacing:.02em}
 #weather:empty{display:none}
-#music{position:absolute;top:max(3vmin,env(safe-area-inset-top));right:47vw;width:9vmin;height:8vmin;background:#1f1326df;color:#ffd366;font-size:4.8vmin;z-index:2}
+#music{position:absolute;top:max(3vmin,env(safe-area-inset-top));right:47vmax;width:9vmin;height:8vmin;background:#1f1326df;color:#ffd366;font-size:4.8vmin;z-index:2}
 #music.off{color:#c7bccf}
 #music.off:after{content:"";width:72%;height:.48vmin;background:#ff5b66;position:absolute;left:15%;top:49%;transform:rotate(-43deg)}
 #loader7{background:radial-gradient(ellipse at 72% 12%,#76192c 0,transparent 69%),#150d1b;position:fixed;inset:0;z-index:40;display:grid;place-content:center;text-align:center;gap:2.65vmin}
@@ -280,28 +220,46 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:10
 #loader7 h1 i{color:#ffc741;letter-spacing:-.16em;margin-right:.27em}
 #loader7 small{color:#ffda75;font-size:2.6vmin}
 #loader7 progress{width:100%;height:2vmin;accent-color:#ffcc48}
-#loadStatus{font:700 2.85vmin/1.45 Arial;max-width:80vw}
+#loadStatus{font:700 2.85vmin/1.45 Arial;max-width:80vmax}
 #loader7 button{padding:2vmin 3vmin;margin:1vmin;font-size:3vmin;background:#822941}
 #loader7 #retryMusic{background:#ffce49;color:#291322}
-#veil.result #info{font-size:2.65vmin;line-height:1.4;max-width:85vw}
+#veil.result #info{font-size:2.65vmin;line-height:1.4;max-width:85vmax}
 #comparison{color:#9feaff;font-size:2.9vmin}
-#tag{max-width:36vw}
+#tag{max-width:36vmax}
+
+#choices button:nth-child(2) span{font-size:min(2.15vmin,1.25vmax)}
+
+html{overflow:hidden}
+body{width:100vmax;height:100vmin;transform-origin:0 0;isolation:isolate}
 @media(orientation:portrait){
- #board{width:90vw;right:auto}
- #leaders{max-height:11.7vh}
- .rank{min-height:3.8vh;font-size:min(3.6vw,2vh)}
- .rank time{font-size:min(2.55vw,1.35vh)}
- .rank .medal{width:2.9vh;height:2.9vh;font-size:1.7vh}
- #music{right:43vw;top:max(3.3vh,env(safe-area-inset-top));width:10vw;height:9.6vw;font-size:6vw}
- #tag{max-width:35vw}
- #weather{font-size:2vw}
- #cue{top:calc(28vw + max(2vh,env(safe-area-inset-top)))}
- #veil.result #info{font-size:3.6vw;line-height:1.65}
- #comparison{font-size:4vw}
- #loader7 small,#loader7 button,#loadStatus{font-size:3.8vw}
+ body{transform:translateX(100vw) rotate(90deg)}
+ #actions,#drive,#map{right:max(4vmin,env(safe-area-inset-bottom))}
+ #stats,#turn,#cue,#nitro{left:max(4vmin,env(safe-area-inset-top))}
 }
-#choices button:nth-child(2) span{font-size:min(2.15vmin,1.25vw)}
-@media(orientation:portrait){#choices button:nth-child(2) span{font-size:2.67vw}}
+#title small{display:flex;align-items:center;gap:1.6vmin;margin-top:1.45vmin;font-size:1.8vmin}
+.dayClock{font:900 2.8vmin/1.1 Arial;letter-spacing:.055em;color:#ffe292;font-variant-numeric:tabular-nums;white-space:nowrap}
+#stats .dayClock{display:block;margin-top:.6vmin;font-size:2.15vmin}
+#actions{z-index:30;pointer-events:auto;align-items:center;gap:2.6vmin}
+#actions button{display:grid;place-items:center;width:max(44px,9.9vmin);height:max(44px,9.9vmin);touch-action:none;background:#0d122ceb;border:1px solid #ffffff66}
+#actions button:active{background:#92304b}
+#board{width:41vmax;bottom:2.4vmin;background:linear-gradient(115deg,#0a0d1ab8,#10111d77);border-color:#ffffff40;text-shadow:0 1px 3px #000,0 0 6px #000;backdrop-filter:blur(2px)}
+#leaders{max-height:29.6vmin}
+.rank{height:5.9vmin;min-height:0;font-size:2.47vmin}
+.rank span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rank time{color:#f0eff8;line-height:1.15}
+#veil.result{justify-content:start;grid-template-columns:43vmax;padding-left:4vmax;background:linear-gradient(90deg,#100814ed 0%,#1b0c20c7 36%,transparent 67%);backdrop-filter:none;animation:reveal11 1.45s ease both;text-shadow:0 2px 6px #100612}
+#veil.result #info{font-size:2.58vmin;line-height:1.42}
+#veil.result button{min-width:0}
+#veil.result:before{height:3vmin}
+@keyframes reveal11{0%,21%{opacity:0}100%{opacity:1}}
+#cue{top:32vmin}
+#actions{z-index:3}
+#veil.result{z-index:8}
+#veil.result #resume,#veil.result #back{animation:raise .52s .85s both}
+@supports(height:100dvh){
+ body{width:100dvmax;height:100dvmin}
+ @media(orientation:portrait){body{transform:translateX(100dvw) rotate(90deg)}}
+}
 </style>
 <section id=loader7 hidden>
 <h1><i>///</i>RALLY</h1>
@@ -313,7 +271,7 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:10
 <canvas id=atmos></canvas>
 
 <section id=home hidden><button id=music aria-label="Silenciar música">♫</button>
-<div id=title><b>///</b>RALLY<small>CONTRARRELOJ　 /　 PERÚ</small></div>
+<div id=title><b>///</b>RALLY<small><span id=dayHome class=dayClock>10:00</span> CONTRARRELOJ · PERÚ</small></div>
 <button id=tag></button><section id=board><header id=leaderTitle></header><div class=scroll id=leaders></div></section>
 <div id=panel>
 <div id=select><div id=detail><div><strong id=trackName></strong><small id=meta></small></div><canvas id=outline width=220 height=140></canvas></div>
@@ -324,7 +282,7 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:10
 <div id=modelLine><button id=prevModel aria-label="Modelo anterior">‹</button><div><strong id=modelName></strong><small id=topSpeed></small></div><button id=nextModel aria-label="Siguiente modelo">›</button></div><div id=bars></div><div class=row><button id=bodywork>Carrocería</button><button id=stripe>Franjas</button><button id=rims>Aros</button></div><div id=paint></div><button class=go id=save>LISTO　✓</button></div>
 </div></section>
 <div id=hud hidden><div id=ghostTag hidden></div>
-<div id=stats><span id=lap>VUELTA 01</span><br><small>RÉCORD</small> <span id=best>–:––.–––</span><div id=grip><div id=wheels><i id=w0></i><i id=w1></i><i id=w2></i><i id=w3></i></div><span id=surface></span></div><span id=weather></span></div>
+<div id=stats><span id=lap>VUELTA 01</span><br><small>RÉCORD</small> <span id=best>–:––.–––</span><div id=grip><div id=wheels><i id=w0></i><i id=w1></i><i id=w2></i><i id=w3></i></div><span id=surface></span></div><span class=dayClock id=dayHud></span><span id=weather></span></div>
 <div id=clock><span id=time>0:00.000</span><div id=delta></div></div>
 <div id=actions><button id=sound aria-label="Silenciar música">♫</button><button id=pause aria-label="Pausa">❚❚</button></div>
 <canvas id=map width=280 height=240></canvas><div id=cue></div>
@@ -476,7 +434,7 @@ float noise(vec2 p){
  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
 }
-uniform vec3 eye,driver;
+uniform vec3 eye,driver,cycle11,chassis11;
 uniform sampler2D detailMap,sunMap;
 const vec3 solar=vec3(1.13,1.,.51);
 float visibleSun(vec2 uv,float receiver){
@@ -557,24 +515,38 @@ void main(){
  float shadow=1.;
  if(dist<120.&&vehicle<1.5)shadow=visibility(wp,normal);
  float x=local.x,z=local.z;
- float night=0.;
- float beam=(1.-smoothstep(.0,1.,abs(x)/(2.1+z*.29)))*smoothstep(8.,13.,z)*(1.-smoothstep(15.,51.,z))*(1.-showroom);
- vec3 fog=mix(theme==2.?vec3(1.,.79,.63):vec3(.75,.85,.96),vec3(.058,.092,.19),night);
- if(theme==3.)fog=vec3(.694,.861,.834);
+ float night=cycle11.x;
+ float sunset=cycle11.y;
+ vec3 fog=theme==2.?vec3(1.,.79,.63):theme==3.?vec3(.694,.861,.834):vec3(.75,.85,.96);
  if(theme==2.)fog=mix(fog,vec3(.908,.657,.389),weather7);
+ fog=mix(fog,vec3(.062,.105,.195),night);
+ fog=mix(fog,vec3(.977,.458,.232),sunset*.7);
  if(vehicle<.5&&matID(vec3(2,1,3))){
- vec3 ray=normalize(local);
+ vec3 ray=normalize(wp-eye);
  float h=max(.0,ray.y);
- vec2 uv=wp.xz*.003+wp.y*.0016;
+ vec2 uv=ray.xz*4.+ray.y*2.+cycle11.z*.09;
  float clouds=smoothstep(.42,.8,noise(uv)*.65+.25*noise(uv*3.8)+.18*noise(uv*9.5));
  vec3 sky=mix(fog,theme==2.?vec3(.49,.58,.74):vec3(.15,.44,.8),smoothstep(.0,.56,h));
  a=mix(sky,vec3(.98,.965,.93),clouds*.74);
  if(theme==2.)a=mix(a,fog,weather7*(.89-.25*h));
  if(theme==1.)a=mix(a,vec3(.45,.53,.6),weather7*.72);
- if(night>.5)a=vec3(.029,.051,.14)+.047*clouds+step(.9975,hash(floor(wp.xz*1.2+wp.y)))*.74;
+ vec2 tile=vec2(atan(ray.z,ray.x)*52.,ray.y*57.);
+ float seeds=hash(floor(tile));
+ float stars=step(.875,seeds)*(1.-smoothstep(.023,.153,length(fract(tile)-.5)));
+ stars*=.52+.4*sin(seeds*219.+cycle11.z*24.);
+ vec3 darkSky=mix(vec3(.093,.148,.26),vec3(.009,.019,.081),smoothstep(.0,.36,h))+.043*clouds;
+ darkSky+=stars*(1.-.67*clouds)*smoothstep(.025,.12,h);
+ a=mix(a,darkSky,night);
+ a=mix(a,vec3(1.,.438,.233),sunset*.73*exp(-h*8.));
+ a+=vec3(.34,.104,.074)*sunset*exp(-abs(.18-h)*7.);
  gl_FragColor=vec4(a,1.);return;
  }
  if(vehicle<.5){
+ if((matID(vec3(229,235,243))||matID(vec3(255,219,137)))&&abs(normal.y)>.72){
+ float flake=noise(wp.xz*15.)*.6+.4*noise(wp.xz*2.);
+ if(flake<.24)discard;
+ a*=.74+.32*flake;
+ }
  float grain=.74*(micro.a-.915)+.47*(micro.b-.5)+.23*(broad.b-.5);
  vec2 p=wp.xz;
  float n=noise(p*.16),cloud=noise(p*.046);
@@ -586,14 +558,21 @@ void main(){
  a*=.97+.13*band+.091*noise(p*3.3+wp.y);
  }
  
- if(matID(vec3(234,179,105))){
+ bool transition11=col.r<.004&&col.g>.996;
+ if(matID(vec3(234,179,105))||(transition11&&theme==2.)){
  float ripples=noise(p*.49+cloud*.71);
  float wave=sin(6.*p.x+3.4*p.y+4.8*ripples+4.3*n);
  float drift=noise(vec2(p.x*.29-clock*.88,p.y*1.59)+2.7*n);
  a=mix(vec3(.704,.446,.226),vec3(1.,.807,.49),.31+.112*wave+.28*n+.17*grain+.19*ripples);
  a+=vec3(.22,.176,.079)*weather7*smoothstep(.48,.76,drift);
  strength=.93;rough=.87;reflectivity=.07;
- }else if(matID(vec3(57,68,93))||matID(vec3(119,80,45))){
+ if(transition11){
+ float spread=col.b+(ripples-.42)*1.46*col.b*(1.-col.b)*3.+grain*.16;
+ float dune=smoothstep(.12,.92,spread);
+ vec3 tarmac=(vec3(.425,.33,.255)+.047*n+.041*noise(p*1.58)+grain*.175*details)*(.925+.125*noise(p*.35+cloud*1.4))*(.92+.16*broad.b);
+ a=mix(tarmac,a,dune);strength=mix(.67,.93,dune);rough=mix(.39+.51*micro.b,.87,dune);reflectivity=mix(.68,.07,dune);
+ }
+ }else if(transition11||matID(vec3(57,68,93))||matID(vec3(119,80,45))){
  a=theme==2.?vec3(.425,.33,.255):vec3(.286,.293,.307);
  a+=.047*n+.041*noise(p*1.58);
  a+=grain*.175*details;
@@ -602,7 +581,13 @@ void main(){
  a*=.925+.125*noise(p*.35+cloud*1.4);
  rough=.39+.51*micro.b;strength=.67;reflectivity=.68;
  a*=.92+.16*broad.b;
- if(matID(vec3(119,80,45))){
+ if(transition11||matID(vec3(119,80,45))){
+ vec3 asphalt=a;
+ float blend=transition11?col.b:1.;
+ float fragments=(noise(p*.88)-.5)*.71+(noise(p*4.3)-.5)*.34+grain*.39;
+ float soil=smoothstep(.12,.88,blend+fragments*3.8*blend*(1.-blend));
+ float crumbled=(1.-abs(2.*blend-1.))*smoothstep(.51,.75,noise(p*8.3)+grain*.46);
+
  float roughSoil=mix(broad.b,micro.a,.36)+grain*.63;
  a=mix(vec3(.275,.141,.074),vec3(.735,.538,.312),clamp(roughSoil*.97,0.,1.));
  a*=.84+.21*n;
@@ -612,6 +597,10 @@ void main(){
  vec3 puddle=mix(vec3(.21,.115,.057),vec3(.435,.443,.43),pow(1.-abs(V.y),3.));
  a=mix(a,mix(clay,puddle,pool),rain10);
  rough=mix(.83,mix(.43+.19*micro.b,.14,pool),rain10);reflectivity=.12+(.27+.29*pool)*rain10;strength=.74-.64*pool*rain10;
+ a=mix(asphalt,a,soil);
+ a=mix(a,vec3(.37,.30,.23)+.25*micro.b,crumbled*.74);
+ rough=mix(.39+.51*micro.b,rough,soil);
+ reflectivity=mix(.68,reflectivity,soil);strength=mix(.67,strength,soil)+crumbled*.32;
  }
  if(theme==2.&&weather7>.0){
  float blow=noise(vec2(p.x*.24-clock*1.12,p.y*1.08)+cloud*2.+n);
@@ -675,21 +664,39 @@ void main(){
  float castSide=dot(footprint,vec2(cos(driver.y),-sin(driver.y)));
  float along=dot(footprint,vec2(sin(driver.y),cos(driver.y)));
  vec2 axis=vec2(dot(solar.xz,vec2(cos(driver.y),-sin(driver.y))),dot(solar.xz,vec2(sin(driver.y),cos(driver.y))));
- vec2 carShade=abs(vec2(castSide,along)+axis*.71)-vec2(1.04,2.12)-abs(axis)*.44;
- shadow*=.23+.77*smoothstep(-.32,.28,max(carShade.x,carShade.y));
+ vec2 ground=vec2(castSide,along);
+ float airborne=chassis11.z;
+ vec2 halfCar=vec2(1.062*chassis11.x,2.25*chassis11.y);
+ vec2 pen=abs(ground+axis*(.45+airborne))-(halfCar-.22)-abs(axis)*.36;
+ float sd=length(max(pen,0.))+min(max(pen.x,pen.y),0.)-.22;
+ float softness=.28+.29*airborne;
+ float silhouette=1.-smoothstep(-softness,softness,sd);
+ vec2 under=abs(ground)-halfCar+.21;
+ float bodyAO=1.-smoothstep(-.21,.49,length(max(under,0.))+min(max(under.x,under.y),0.));
+ vec2 wheelD=(abs(ground)-vec2(.935*chassis11.x,1.43*chassis11.y))/vec2(.35,.52);
+ float tireAO=exp(-dot(wheelD,wheelD));
+ float nearRoad=smoothstep(.23,.74,normal.y);
+ shadow*=1.-.83*silhouette*nearRoad/(1.+airborne*.7);
+ float darken=nearRoad*clamp((.68*bodyAO+.31*tireAO)*exp(-airborne*3.5)+.18*silhouette/(1.+airborne),0.,.88);
  normal=relief(normal,(micro.rg*2.-1.)+.36*(broad.rg*2.-1.),strength*details);
  float cavity=contact*mix(1.,micro.a,.57*details);
  a=lightSurface(a,normal,V,rough,cavity,shadow,sss,reflectivity,night);
  if(matID(vec3(41,126,174)))a=a/(.94+.39*a);
  a*=mix(vec3(1.),vec3(.23,.32,.51),night);
 
+ a*=1.-darken;
+ a=mix(a,a*vec3(1.26,.87,.66),sunset*.62);
  a+=vec3(1.,.62,.27)*area.a*night*(.15+.72*a.r);
  a+=spec*mix(vec3(.98,.92,.82),vec3(.25,.41,.62),night);
- a+=vec3(.39,.36,.29)*beam*(.53+night*1.47);
- if(night>.5&&col.r>.84&&col.b<.37)a+=col*.5;
- if(night>.5&&col.r>.91&&col.g>.9)a+=vec3(.23,.25,.29);
- a+=vec3(.39,.023,.016)*exp(-.51*abs(z-5.)-.25*x*x)*(1.-showroom);
- a+=vec3(.99,.23,.06)*max(0.,1.-length(wp.xz-vec2(6.,0.))*.088)*.47;
+ float lamps=smoothstep(.06,.74,night);
+ float headDist=max(along-2.,0.);
+ float coneWidth=.48+headDist*.19;
+ float coneSide=abs(abs(castSide)-.69);
+ float beam=exp(-coneSide*coneSide/(coneWidth*coneWidth))*smoothstep(2.,4.2,along)*(1.-smoothstep(15.,48.,along));
+ a+=vec3(.71,.733,.7)*beam*lamps*(.52+a)*(.6+.4*nearRoad);
+ vec2 tail=vec2(abs(castSide)-.7,along+2.81);
+ a+=vec3(.44,.018,.008)*lamps*exp(-1.62*dot(tail,tail));
+ if(col.r>.89&&col.g>.5&&col.b<.4)a+=lamps*col*.29;
  if(nitrous>.5&&dist<13.){
  vec2 lightSpot=vec2(abs(castSide)-.80,along+2.94);
  a+=vec3(.012,.34,1.)*exp(-dot(lightSpot,lightSpot)*1.9)*(.58+.12*sin(clock*53.));
@@ -746,7 +753,11 @@ void main(){
  float splash=smoothstep(.29,.62,specks+.46-model.y*.66);
  a=mix(a,vec3(.245,.121,.053)+specks*.087,mud*splash*.89);
  }
- if(model.z< -2.34 && col.r>.85)a+=vec3(.4,.09,.035);
+ a*=mix(vec3(1.),vec3(.51,.61,.89),night);
+ float lights11=smoothstep(.06,.74,night);
+ if(model.z< -2.12&&abs(model.x)>.38&&model.y>.59&&model.y<.84&&col.r>.76&&col.g<.43)a+=vec3(1.,.092,.036)*(.22+.89*lights11);
+ if(model.z>1.94&&model.y>.5&&model.y<1.1&&col.b>.69&&col.r>.68)a+=vec3(.92,.986,1.)*lights11;
+ if(model.z>1.9&&model.y>.55&&col.r>.83&&col.g>.75&&col.b>.5)a+=vec3(1.,.81,.43)*lights11*.72;
  }
  if(ghost>.0){a=mix(vec3(.03,.69,.94),vec3(.8,1.,1.),col.b);a+=.09*sin(gl_FragCoord.y*2.);}
  gl_FragColor=vec4(a,vehicle>1.5?.18:(ghost>.0?.49:1.));
@@ -918,6 +929,10 @@ function terrain10(){
 function surface(q,u){
  if(cut&&cutSection(q)){if(track===0)return 5
  return 0}
+ if(!cut&&q>=fork.start-2&&q<=fork.start+32){
+ let [wx,,wz]=point(q,u)
+ if(wz>=fork.z&&wz<=fork.z+26&&abs(wx-fork.offset)<fork.width)return track===0?5:0
+ }
  if(abs(u)>5.18)return edgeType[track]
  if(track===0&&holes10.some(([d,b,r])=>abs(q-d)<r*1.28&&((q-d)/1.28)**2+(u-b)**2<r*r))return 8
  if(dune10(q))return 9
@@ -930,11 +945,28 @@ function barrier(q,k){
  if(cut){
  let z=(q-fork.start)/fork.ratio,margin=min(z,fork.span-z)
  let open=clamp((25-margin)/12,0,1)
- return {width:fork.width+open*(k===fork.side?.68:3.1),name:'BARRERA'}
+ let width=fork.width+open*(k===fork.side?.68:3.1),name='BARRERA'
+ for(let a of fork.stones){
+ if(k*a.x<0)continue
+ let dz=max(0,abs(a.z-z)-1.67)
+ if(dz>=a.r)continue
+ let w=abs(a.x)-Math.sqrt(a.r*a.r-dz*dz)
+ if(w<width){width=w;name='ROCA'}
+ }
+ return {width,name}
  }
  if(k===fork.side&&q>=fork.start&&q<=fork.start+32){
  let a=pos(q),d=dir(q)
- return {width:max(6.28,(3.34+fork.width-a[0]*k)/max(.52,cos(d))),name:'BARRERA'}
+ let width=max(6.28,(3.34+fork.width-a[0]*k)/max(.52,cos(d))),name='BARRERA'
+ for(let rock of fork.stones){
+ if(rock.z>44)continue
+ let dx=rock.x+fork.offset-a[0],dz=rock.z+fork.z-a[2]
+ let sideDist=k*(dx*cos(d)-dz*sin(d)),longDist=max(0,abs(dx*sin(d)+dz*cos(d))-1.67)
+ if(longDist>=rock.r||sideDist<1.7)continue
+ let edge=sideDist-Math.sqrt(rock.r*rock.r-longDist*longDist)
+ if(edge<width){width=edge;name='ROCA'}
+ }
+ return {width,name}
  }
  if(q>fork.start+32&&q<fork.end-32)return {width:6.28,name:'BARRERA'}
  let rail=guard(q,k),width=rail?6.28:7.82,name=rail?'BARRERA':'TALUD'
@@ -1128,6 +1160,11 @@ function forkRoad(){
 function cutSection(q){return q>=fork.start&&q<=fork.end}
 function cutAt(q){return [fork.offset,.066,fork.z+(q-fork.start)/fork.ratio]}
 function cutRoad(){
+ fork.stones=[]
+ function stone(X,Z,r,h,color){
+  base(X,0,Z,0);boulder(r,h,color);base()
+  fork.stones.push({x:X-fork.offset,z:Z-fork.z,r})
+ }
  if(cutMesh)gl.deleteBuffer(cutMesh.buf)
  base()
  let {z:start,span,offset,width,color,side}=fork
@@ -1142,11 +1179,14 @@ function cutRoad(){
  let u=offset+k*width
 
  if(j>24&&j<span-24){
- quad([u,.065,z],[u,.065,z+1],[u,.47,z+1],[u,.47,z],timber)
+ if(track!==2)quad([u,.065,z],[u,.065,z+1],[u,.47,z+1],[u,.47,z],timber)
  if(j%9===0){
- box(u,.64,z,.15,1.29,.15,timber)
+ if(track!==2)box(u,.64,z,.15,1.29,.15,timber)
  if(track===3)box(u,.95,z,.16,2,.16,0x52311f)
- if(track===2){base(u+k*4.1,0,z,0);boulder(3.66,5+2*sin(z),0xac633d);base()}
+ if(track===2){
+ let intrusion=(floor(j/9)%4===(k>0?1:3))?.93:.22
+ stone(u+k*(3.66-intrusion),z,3.66,5+2*sin(z),0xac633d)
+ }
  if(track===1)box(u,.85,z,.17,1.7,.24,0x5e3927)
  }
  }
@@ -1156,7 +1196,15 @@ function cutRoad(){
  if(track===0)for(let k of [-1,1])for(let j=35;j<span-32;j+=13)cone(offset+k*6,0,start+j,2.85,3+2*rand(),0xd5edff)
  for(let k of [-1,1])for(let j=0;j<span;j+=9){
  let u=k<0&&side>0||k>0&&side<0?fork.depth+16:16
- base(k*u,0,start+j,0);boulder(5,5+rand()*7,tracks[track][3])
+ stone(k*u,start+j,5,5+rand()*7,tracks[track][3])
+ }
+ for(let k of [-1,1]){
+ let r=1.12
+ stone(offset+k*(width+r-.29),start+25,r,1.46,track===2?0xb76d3b:0x716e68)
+ if(track!==2)for(let j=44+(k>0?20:0);j<span-29;j+=52){
+ let radius=.94+.25*sin(j)
+ stone(offset+k*(width+radius-.6),start+j,radius,1.05+radius*.46,track===0?0x9ba6b8:0x696a60)
+ }
  }
  base();cutMesh=mesh()
 }
@@ -1219,6 +1267,25 @@ chunks=[];hazards()
  rocks=rocks.filter(o=>o.s>82&&o.s<N-44)
  patches=patches.filter(o=>o.s-o.l>55&&o.s+o.l<N-28)
 terrain10()
+function soilMix(q){
+ let total=0
+ for(let d=-7;d<=7;d++)total+=dirt10(q+d)?8-abs(d):0
+ return total/64
+}
+function road11(q){
+ if(track===2){
+ let mixSand=p=>{let w=0;for(let i=-6;i<=6;i++)if(dune10(p+i))w+=7-abs(i);return w/49}
+ let u=mixSand(q),v=mixSand(q+1)
+ if(u===v){strip(q,q+1,-5.25,10.5,0,u?0xeab369:0x39445d);return}
+ let a=point(q,-5.25),b=point(q,5.25),c=point(q+1,5.25),d=point(q+1,-5.25)
+ for(let [p,f] of [[a,u],[b,u],[c,v],[a,u],[c,v],[d,v]])verts.push(...p,.003,.997,f)
+ return
+ }
+ let a=soilMix(q),b=soilMix(q+1)
+ if(a===b&&(a===0||a===1)){strip(q,q+1,-5.25,10.5,0,a?0x77502d:0x39445d);return}
+ let A=point(q,-5.25),B=point(q,5.25),C=point(q+1,5.25),D=point(q+1,-5.25)
+ for(let [p,f] of [[A,a],[B,a],[C,b],[A,a],[C,b],[D,b]])verts.push(...p,.003,.997,f)
+}
 function strip(s,t,x,w,h,c){quad(point(s,x,h),point(s,x+w,h),point(t,x+w,h),point(t,x,h),c)}
 function shore9(q,k){
  if(k!==-1)return false
@@ -1239,12 +1306,12 @@ function bank(i,k,n){
 for(let i=0;i<N/4;i++){
  let s=i*4;base()
  for(let j=0;j<4;j++){
- strip(s+j,s+j+1,-5.25,10.5,0,dune10(s)?0xeab369:dirt10(s)?0x77502d:0x39445d)
- if(j<2&&track!==2&&!dirt10(s))strip(s+j,s+j+1,-.068,.136,.019,track===1?gold:0xe5ebf3)
+ road11(s+j)
+ if(j<2&&track!==2&&soilMix(s+j)<.22)strip(s+j,s+j+1,-.068,.136,.019,track===1?gold:0xe5ebf3)
  }
  extras(s)
  for(let k of [-1,1]){
- if(!dirt10(s)&&!dune10(s))for(let j=0;j<4;j++)strip(s+j,s+j+1,k*5.04-.069,.138,.021,track===2?0xffdb89:0xe5ebf3)
+ if(!dune10(s))for(let j=0;j<4;j++)if(soilMix(s+j)<.29&&!dune10(s+j+2)&&!dune10(s+j-2))strip(s+j,s+j+1,k*5.04-.069,.138,.021,track===2?0xffdb89:0xe5ebf3)
  if(s>fork.start-15&&s<fork.end+14){
  if(s>fork.start+32&&s<fork.end-32){
  let a=6.28*k
@@ -1297,7 +1364,12 @@ for(let i=0;i<N/4;i++){
  let color=[red,gold,0x3071fe,0x962fcc,0x00baad][floor(rand()*5)]
  fans10.push([s,k,color,i*5.13+k])
  place(s,8.15*k,.17);shadeStamp(ox,oz,.45,.92,.5)
- for(let m of [-1,1])box(m*.127,.398,0,.19,.85,.215,dark)
+ for(let m of [-1,1]){
+ let leg=track===2||track===3
+ box(m*.127,.398,0,.188,.85,.215,leg?0xbb8058:dark)
+ if(leg)box(m*.127,.637,0,.219,.452,.27,track===2?0x254e90:0x354d39)
+ box(m*.127,.065,-.034,.21,.151,.29,track===0?0x4a3432:0x201c21)
+ }
  }
   }else if(track===3&&i%17===5&&!shore9(s,k)){
  place(s,k*13,.24);house9(i%3)
@@ -1500,10 +1572,10 @@ function jets(){
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(U('vehicle'),1)
 }
 
-let car,shadow,lights
+let car,lights
 function makeCar(replica=false){
  const [,stats,sx,sz,H,rearFoot,rearTop,frontTop,frontFoot]=fleet[model]
- if(car&&!replica)for(let m of [car,shadow,lights])gl.deleteBuffer(m.buf)
+ if(car&&!replica)for(let m of [car,lights])gl.deleteBuffer(m.buf)
  base()
  const [paint,accent,rim]=colors,ink=0x0b1019,glass=0x1f3449,chrome=0xbbc7d4
  function panel(a,b,c,d,k,f,g){for(let [p,l] of [[a,f],[b,f],[c,g],[a,f],[c,g],[d,g]])vertex(p,k,l)}
@@ -1608,10 +1680,6 @@ function makeCar(replica=false){
  for(let i=0;i<verts.length;i+=6){verts[i]*=sx;verts[i+2]*=sz}
  if(replica)return mesh()
  car=mesh();jetGeometry(sx,sz)
- for(let i=0;i<9;i++){let f=1-i*.045;for(let j=0;j<36;j++){
- let p=a=>[sx*1.63*f*Math.sign(cos(a))*Math.pow(abs(cos(a)),.6),.031+i*.004,sz*2.8*f*Math.sign(sin(a))*Math.pow(abs(sin(a)),.6)]
- tri([0,.031+i*.004,0],p(j*PI/18),p((j+1)*PI/18),0x393f50,1-i*.1)}}
- shadow=mesh()
  for(let k of [-1,1])box(sx*k*.695,.738,-2.401*sz,.443*sx,.122,.035,0xff5749)
  lights=mesh()
 }
@@ -1684,7 +1752,7 @@ function hit(x,y){
  return null
 }
 function touch(e){
- if(!active())return
+ if(!active()||e.target?.closest?.('#actions'))return
  let handled=false
  for(let n=0;n<e.changedTouches.length;n++){let t=e.changedTouches[n]
  let key='t'+t.identifier,id=hit(t.clientX,t.clientY)
@@ -1703,7 +1771,7 @@ function touch(e){
 for(let name of ['touchstart','touchmove','touchcancel','touchend'])document.addEventListener(name,touch,{passive:false,capture:true})
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false})
 document.addEventListener('pointerdown',e=>{
- if(!active()||e.pointerType==='touch'&&'ontouchstart' in window)return
+ if(!active()||e.target?.closest?.('#actions')||e.pointerType==='touch'&&'ontouchstart' in window)return
  let id=hit(e.clientX,e.clientY);if(id){held.set('p'+e.pointerId,id);sync();e.preventDefault()}
 })
 for(let ev of ['pointerup','pointercancel'])document.addEventListener(ev,e=>{if(held.delete('p'+e.pointerId))sync()})
@@ -1829,6 +1897,8 @@ function finish(){
  if(sorted()[0]===player)saveWinner(ms)
  }
  record=sorted()[0].times[track]/1000;scene='result';started=false
+ finishX=x;finishSpeed=v;finishYaw=heading;finishRoll=roll;finishSpin=wheelPhase;boosting=false
+ soundFrame()
  let place=sorted().indexOf(player)+1,beaten=before.filter(p=>p!==player&&p.times[track]!=null&&ms<p.times[track]&&(old==null||old>=p.times[track]))
  let lead=best==null?'Primer tiempo de la pista':ms===best?'Igualaste el récord':ms<best?'Mejoraste el récord por '+((best-ms)/1000).toFixed(3)+' s':'A '+((ms-best)/1000).toFixed(3)+' s del récord'
  let podium=place<=3?['🥇','🥈','🥉'][place-1]+' ':''
@@ -1860,6 +1930,18 @@ $('resume').onclick=()=>scene==='result'?startRace(true):pauseGame(false)
 $('reset').onclick=()=>{lap--;startRace(true)}
 $('back').onclick=()=>home()
 $('sound').onclick=$('music').onclick
+for(let id of ['sound','pause']){
+ let btn=$(id),action=btn.onclick,last=-1000
+ let press=e=>{
+ if(!active())return
+ if(e.cancelable)e.preventDefault()
+ e.stopPropagation()
+ last=performance.now();action()
+ }
+ btn.onpointerdown=press
+ if(!window.PointerEvent)btn.ontouchstart=press
+ btn.onclick=e=>{if(active()&&(!e||e.detail===0||performance.now()-last>700))action()}
+}
 onblur=()=>{clearInputs();if(started)pauseGame(true)}
 document.onvisibilitychange=()=>{if(document.hidden)onblur()}
 let dynamic
@@ -1909,10 +1991,34 @@ function people10(){
  place(q,8.15*k,.17)
  let a=animation10*(4.2+.67*cos(phase))+phase,jump=.11*max(0,sin(a))**2
  let shirt=1.096+jump,skin=phase%3>1?0xe69d6b:0xaa6c47
- box(0,shirt,0,.555,.684,.34,color,.89)
+ const cloth=track===3?[0xd87432,0xffbf41,0x35b6a5,0xef745b][abs(floor(phase))%4]:color
+ box(0,shirt,0,track===0?.64:.555,.684,.36,cloth,.89)
  box(0,shirt+.517,0,.341,.37,.344,skin)
- box(0,shirt+.692,0,.384,.157,.374,color)
- box(-k*.16,shirt+.645,0,.323,.065,.4,color)
+ if(track===0){
+ box(0,shirt+.706,0,.419,.19,.423,cloth)
+ box(0,shirt+.84,0,.12,.126,.12,0xfff1ce)
+ box(0,shirt+.345,0,.528,.143,.431,0xffd063)
+ for(let n of [-.17,.052])box(0,shirt+n,0,.65,.035,.38,0xece8da)
+ }else if(track===1){
+ box(0,shirt+.71,0,.413,.327,.412,0xedd18e,.72)
+ box(0,shirt+.663,0,.434,.062,.434,0x62382a)
+ for(let j=0;j<14;j++){
+ let brim=i=>[.48*cos(i*PI/7),shirt+.632+.055*cos(i*PI/3.5),.44*sin(i*PI/7)]
+ tri([0,shirt+.654,0],brim(j),brim(j+1),0xffdf95)
+ }
+ }else{
+ box(0,shirt+.662,0,.36,.133,.368,0x271b17)
+ if(track===2){
+ box(0,shirt+.54,0,.361,.079,.365,0x181c29)
+ box(0,shirt+.15,0,.57,.084,.365,0xfffaef)
+ }else{
+ box(0,shirt+.625,0,.385,.063,.385,0xf59a2c)
+ for(let j=-2;j<=2;j++){
+ let y=shirt+j*.094
+ box(0,y,0,.567,.047,.373,j%2?0x652825:0xffdd79)
+ }
+ }
+ }
  for(let m of [-1,1]){
  let angle=.82+.62*sin(a+m*.75)+(m*k<0?.78:0)
  let px=m*.218,py=shirt+.207
@@ -1921,7 +2027,8 @@ function people10(){
  let u=.087*cos(angle),w=-.087*m*sin(angle)
  let A=[px-u,py-w,-.09],B=[px+u,py+w,-.09],C=[fx+u,fy+w,-.09],D=[fx-u,fy-w,-.09]
  let E=[px-u,py-w,.09],F=[px+u,py+w,.09],G=[fx+u,fy+w,.09],H=[fx-u,fy-w,.09]
- quad(A,B,C,D,color);quad(E,F,G,H,color);quad(A,E,H,D,color,.74);quad(B,F,G,C,color,.83)
+ let sleeve=track>=2&&l?skin:cloth
+ quad(A,B,C,D,sleeve);quad(E,F,G,H,sleeve);quad(A,E,H,D,sleeve,.74);quad(B,F,G,C,sleeve,.83)
  px=fx;py=fy;angle-=.71
  }
  box(px,py,0,.158,.173,.16,skin)
@@ -2078,8 +2185,8 @@ function suspension(dt,prior,oldGrade){
  }
 }
 function resize(){
- const bounds7=canvas.getBoundingClientRect?.()
- viewW=bounds7?.width||innerWidth;viewH=bounds7?.height||innerHeight
+ 
+ viewW=canvas.clientWidth||max(innerWidth,innerHeight);viewH=canvas.clientHeight||min(innerWidth,innerHeight)
  if(!viewW||!viewH)return
  let r=min(max(1.35,devicePixelRatio),2.55,2600/viewW,Math.sqrt(2850000/(viewH*viewW)))
  let w=Math.round(viewW*r),h=Math.round(viewH*r)
@@ -2170,6 +2277,7 @@ function step(dt){
  if(!airY)travel+=clamp(slip*(12.4-8*hand),-limit,limit)*dt
  let maxSlip=.23-.088*assist+.56*hand+.21*(1-grip)
  heading=travel+clamp(heading-travel,-maxSlip,maxSlip)
+ if(cut&&wall&&wall*x<barrier(s,wall).width-1.23)wall=0
  if(wall){
  // Se anula solo el empuje lateral contra el borde.
  if(turn===-wall||reverse>0||wall*x<barrier(s,wall).width-2.12)wall=0
@@ -2193,7 +2301,8 @@ function step(dt){
  if(!cut&&ds>0&&s>=fork.start&&s<fork.start+33){
  let [wx,,wz]=point(s,x),z=wz-fork.z,offset=wx-fork.offset,a=dir(s)
  let angle=atan2(sin(a+travel),cos(a+travel))
- if(z>=3&&z<=25&&abs(offset)<fork.width-.58&&abs(offset+sin(angle)*3)<fork.width-.43){
+ // El cambio de coordenadas conserva la posición, la orientación y la velocidad mundial.
+ if(z>=19&&z<24&&abs(offset)<fork.width-.67){
  s=fork.start+z*fork.ratio;x=offset
  heading=atan2(sin(heading+a),cos(heading+a));travel=angle
  cut=tookCut=true;lastW=[];wall=0
@@ -2210,7 +2319,7 @@ function step(dt){
  if(abs(x)+extent>=edge.width){
  let speed=abs(pace),normal=max(0,vx*side)
  x=side*(edge.width-extent-.055)
- if(wall!==side&&(impact<=0||hitSide!==side)&&speed>2.5&&(normal>1.15||edge.name==="ROCA"||speed>10)){
+ if((wall!==side||edge.name==='ROCA'&&crashName!==edge.name)&&(impact<=0||hitSide!==side||edge.name==='ROCA'&&crashName!==edge.name)&&speed>2.5&&(normal>1.15||edge.name==="ROCA"||speed>10)){
  hits++;hitSide=side;crashName=edge.name;impact=.72
  v*=clamp(.6-normal*.026-(edge.name==='ROCA'?.1:0),.09,.52)
  reverse*=.44
@@ -2261,7 +2370,7 @@ function slope(s){return atan2(pos(s+3)[1]-pos(s-3)[1],6)}
 function auto(d,u,w,speed,lean,ghost,lift=0,pitch7=0){
  let meshCar=ghost&&ghostCar?ghostCar:car;gl.uniform1f(U("longScale"),fleet[ghost?ghostModel:model][3])
  uni('origin',...point(d,u,.049));uni('angle',dir(d)+w,slope(d)*cos(w),lean)
- if(!ghost){gl.uniform1f(U('vehicle'),2);gl.enable(gl.BLEND);gl.depthMask(false);draw(shadow);gl.depthMask(true);gl.disable(gl.BLEND);
+ if(!ghost){
  if(lift>0){uni('origin',...point(d,u,.049+lift));uni('angle',dir(d)+w,pitch7,lean)}
  gl.uniform1f(U('vehicle'),1);draw(meshCar);if(keys.brake||keys.hand)draw(lights);if(boosting)jets()}
  else{if(lift>0){uni('origin',...point(d,u,.049+lift));uni('angle',dir(d)+w,pitch7,lean)}gl.uniform1f(U('vehicle'),1);gl.enable(gl.BLEND);gl.uniform1f(U('ghost'),1);gl.colorMask(false,false,false,false);draw(meshCar);gl.colorMask(true,true,true,true);gl.depthFunc(gl.EQUAL);draw(meshCar);gl.depthFunc(gl.LESS);gl.uniform1f(U('ghost'),0);gl.disable(gl.BLEND)}
@@ -2284,23 +2393,51 @@ function plan(map,w,h,g,small){
  map.restore();[X,Y]=xy(0);if(reversed)X-=94;if(down)Y+=21;Y=min(h-14,Y);if(!small){map.fillStyle='#180e20';map.fillRect(X+14,Y-13,67,24);map.font='bold 19px Arial';map.fillStyle='#ffda63';map.fillText('META',X+19,Y+6)}
 }
 function mini(g){plan(map,280,240,g,false)}
+const epoch11=performance.now()
+let cycle11=10,night11=0,twilight11=0,lastLabel11='',finishX=0,finishSpeed=0,finishYaw=0,finishRoll=0,finishSpin=0
+function ease11(x){x=clamp(x,0,1);return x*x*(3-2*x)}
+function daylight11(now){
+ cycle11=(10+max(0,now-epoch11)/10000)%24
+ night11=1-ease11((cycle11-5.25)/1.5)+ease11((cycle11-18.25)/1.5)
+ twilight11=4*night11*(1-night11)
+ let m=floor(cycle11*60),label=String(floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
+ if(label!==lastLabel11){lastLabel11=label;$('dayHome').textContent=label;$('dayHud').textContent=label}
+}
 function render(){
+ let film=scene==='result',now=performance.now()
+ daylight11(now)
+ uni('cycle11',night11,twilight11,cycle11);uni('chassis11',fleet[model][2],fleet[model][3],airY)
+ let elapsed=film?max(0,(now-resultTime)*.001):0,pan=ease11(elapsed/3.65)
+ let saved
+ if(film){
+ saved=[s,x,heading,roll,wheelPhase]
+ let coast=finishSpeed*.19*(1-Math.exp(-elapsed*1.72))
+ s=N+coast;x=finishX*(1-.24*pan);heading=finishYaw*(1-pan);roll=finishRoll*(1-pan);wheelPhase=finishSpin+coast/.435
+ }
  let g=scene==='result'?null:replay(),d=dir(s,4)+camYaw,dist=7.78+v*.026+assist*.32,eye=point(s,x*.964,3.86+min(airY*.52,.85)-kick+shake*sin(89*t)+loose*.039*sin(t*47))
  eye[0]-=sin(d)*dist;eye[2]-=cos(d)*dist;eye[1]-=slope(s)*dist;eye[0]+=shake*sin(t*76)
- let menu=scene==='home'
+ let menu=scene==='home',pitch11=.323-slope(s)*.88
+ if(film){
+ d=dir(s)+camYaw*(1-pan)+pan*(2.74+.42*sin(.34*elapsed))
+ let len=mix(dist,7.26+.38*cos(elapsed*.58),pan)
+ eye=point(s,x,mix(3.86,2.14+.26*sin(elapsed*.61),pan))
+ eye[0]-=sin(d)*len;eye[2]-=cos(d)*len;eye[1]-=slope(s)*len*cos(d)
+ pitch11=mix(pitch11,atan2(eye[1]-pos(s)[1]-.86,len),pan)
+ }
  if(menu){
  d=3.14159+view;let len=lenMenu()
  eye=point(s,0,1.97);eye[0]-=sin(d)*len;eye[2]-=cos(d)*len;eye[1]-=slope(s)*cos(d)*len
  }
  gl.uniform1f(U('weather7'),intensity);gl.uniform1f(U('nitrous'),boosting?1:0);let center=point(s,x);uni('driver',center[0],dir(s)+heading,center[2]);gl.uniform1f(U('mud'),grime);gl.uniform1f(U('clock'),t);gl.uniform1f(U('wheel'),wheelPhase)
- gl.uniform1f(U('vehicle'),0);gl.uniform1f(U('theme'),track);gl.uniform1f(U('showroom'),menu?1:0)
+ gl.uniform1f(U('vehicle'),0);gl.uniform1f(U('theme'),track);gl.uniform1f(U('showroom'),menu?1:film?pan:0)
  gl.clearColor(...[[.54,.72,.92,1],[.54,.8,.96,1],[.99,.72,.45,1],[.59,.81,.91,1]][track])
- gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);uni('eye',...eye);uni('rot',d,menu?Math.atan((eye[1]-pos(s)[1]-.85)/lenMenu()):.323-slope(s)*.88,0);uni('origin',0,0,0);uni('angle',0,0,0)
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);uni('eye',...eye);uni('rot',d,menu?Math.atan((eye[1]-pos(s)[1]-.85)/lenMenu()):pitch11,0);uni('origin',0,0,0);uni('angle',0,0,0)
  gl.uniform1f(U('aspect'),canvas.width/canvas.height);gl.uniform1f(U('lens'),projection())
  draw(gate);if(s>fork.start-230&&s<fork.end+210)draw(cutMesh)
  for(let c of chunks)if(abs((c.s-s+N*1.5)%N-N/2)<226)draw(c.m)
  draw(mountains);effects()
  auto(s,x,heading,v,roll,false,airY,airPitch);if(menu)return
+ if(film){[s,x,heading,roll,wheelPhase]=saved;drawAir();return}
  if(g&&abs(g[1]-s)<170){let actual=cut;cut=g[6]>.5;auto(...g.slice(1,6),true,g[7],g[8]);cut=actual}
  projectName(g,eye,d,.323-slope(s)*.88)
  drawAir();nitroHUD();mini(g);$('lap').textContent='VUELTA '+String(lap).padStart(2,'0');$('time').textContent=fmt(t);$('km').textContent=Math.round((v+reverse)*3.6)
@@ -2363,8 +2500,9 @@ function palette(i){
 ;['bodywork','stripe','rims'].forEach((id,i)=>$(id).onclick=()=>palette(i))
 $('save').onclick=()=>{player.model=model;player.colors=colors.slice();storeLocal(playerKey,pilots);home()}
 let drag=null
-document.addEventListener('pointerdown',e=>{if(scene==='home'&&$('picker').hidden&&(innerHeight>innerWidth?e.clientY<innerHeight*.37:e.clientX>innerWidth*.52)&&!e.target.closest('button,#board,input'))drag=[e.clientX,view]})
-document.addEventListener('pointermove',e=>{if(drag&&scene==='home'){view=drag[1]+(drag[0]-e.clientX)*6/innerWidth;render()}})
+function menuX(e){return innerWidth<innerHeight?e.clientY:e.clientX}
+document.addEventListener('pointerdown',e=>{if(scene==='home'&&$('picker').hidden&&menuX(e)>viewW*.52&&!e.target.closest('button,#board,input'))drag=[menuX(e),view]})
+document.addEventListener('pointermove',e=>{if(drag&&scene==='home'){view=drag[1]+(drag[0]-menuX(e))*6/viewW;render()}})
 document.addEventListener('pointerup',()=>drag=null)
 document.addEventListener('pointercancel',()=>drag=null)
 
@@ -2375,15 +2513,16 @@ function installInfo(){
  pen.fillStyle='#be173c';pen.transform(1,0,-.25,1,0,0);pen.fillRect(120,0,104,512)
  pen.fillStyle='#ffca36';pen.fillRect(244,0,40,512);pen.fillStyle='white';pen.font='900 220px Arial';pen.fillText('R',218,333)
  let url=icon.toDataURL(),link=document.createElement('link');link.rel='apple-touch-icon';link.href=url;document.head.appendChild(link)
- let m=document.createElement('link');m.rel='manifest';m.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:'Rally',short_name:'Rally',display:'standalone',orientation:'any',background_color:'#190e18',theme_color:'#190e18',start_url:location.href.split('#')[0],icons:[{src:url,sizes:'512x512',type:'image/png'}]}));document.head.appendChild(m)
+ let m=document.createElement('link');m.rel='manifest';m.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:'Rally',short_name:'Rally',display:'standalone',orientation:'landscape',background_color:'#190e18',theme_color:'#190e18',start_url:location.href.split('#')[0],icons:[{src:url,sizes:'512x512',type:'image/png'}]}));document.head.appendChild(m)
 }
 if(typeof location!=='undefined')installInfo()
 var then=performance.now(),lastMenu=0
 function loop(now){if((canvas.clientWidth&&abs(canvas.clientWidth-viewW)>1)||(canvas.clientHeight&&abs(canvas.clientHeight-viewH)>1))resize();let dt=clamp((now-then)/1000,0,1);then=now
- if(!paused)animation10+=dt
+ if(!paused||scene==='result')animation10+=dt
+ if(scene==='result'&&now-lastMenu>32){lastMenu=now;render()}
  if(scene==='race'&&!paused&&!started&&now-lastMenu>33){lastMenu=now;render()}
- if(scene==='home'&&!drag&&now-lastMenu>48&&$('picker').hidden&&$('loading').hidden){view+=min(90,now-lastMenu)*.00029;lastMenu=now;render()}
- if(scene==='result'&&now-resultTime<1100){let r=clamp((now-resultTime)/1000,0,1);$('heading').textContent=fmt(t*(1-(1-r)**3))}
+ if(scene==='home'&&!drag&&now-lastMenu>48&&$('loading').hidden&&$('picker').hidden){view+=min(90,now-lastMenu)*.00029;lastMenu=now;render()}
+ if(scene==='result'&&now-resultTime<1550){let r=clamp((now-resultTime-350)/1000,0,1);$('heading').textContent=fmt(t*(1-(1-r)**3))}
  if(!paused&&started){if(!run.length)run.push(sample());while(dt>0&&!paused){let h=min(dt,1/120);step(h);dt-=h}render()}
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop)
