@@ -586,7 +586,14 @@ void main(){
  a*=.97+.13*band+.091*noise(p*3.3+wp.y);
  }
  
- if(matID(vec3(57,68,93))){
+ if(matID(vec3(234,179,105))){
+ float ripples=noise(p*.49+cloud*.71);
+ float wave=sin(6.*p.x+3.4*p.y+4.8*ripples+4.3*n);
+ float drift=noise(vec2(p.x*.29-clock*.88,p.y*1.59)+2.7*n);
+ a=mix(vec3(.704,.446,.226),vec3(1.,.807,.49),.31+.112*wave+.28*n+.17*grain+.19*ripples);
+ a+=vec3(.22,.176,.079)*weather7*smoothstep(.48,.76,drift);
+ strength=.93;rough=.87;reflectivity=.07;
+ }else if(matID(vec3(57,68,93))||matID(vec3(119,80,45))){
  a=theme==2.?vec3(.425,.33,.255):vec3(.286,.293,.307);
  a+=.047*n+.041*noise(p*1.58);
  a+=grain*.175*details;
@@ -595,15 +602,20 @@ void main(){
  a*=.925+.125*noise(p*.35+cloud*1.4);
  rough=.39+.51*micro.b;strength=.67;reflectivity=.68;
  a*=.92+.16*broad.b;
- if(theme==1.){
+ if(matID(vec3(119,80,45))){
  float roughSoil=mix(broad.b,micro.a,.36)+grain*.63;
  a=mix(vec3(.275,.141,.074),vec3(.735,.538,.312),clamp(roughSoil*.97,0.,1.));
  a*=.84+.21*n;
  float pool=smoothstep(.46,.62,.52*n+.31*noise(p*.82)+.17*broad.b+.08*grain);
+ float rain10=theme==1.?weather7:0.;
  vec3 clay=mix(vec3(.16,.061,.019),vec3(.485,.252,.115),clamp(roughSoil*.85+grain,0.,1.));
  vec3 puddle=mix(vec3(.21,.115,.057),vec3(.435,.443,.43),pow(1.-abs(V.y),3.));
- a=mix(a,mix(clay,puddle,pool),weather7);
- rough=mix(.83,mix(.43+.19*micro.b,.14,pool),weather7);reflectivity=.12+(.27+.29*pool)*weather7;strength=.74-.64*pool*weather7;
+ a=mix(a,mix(clay,puddle,pool),rain10);
+ rough=mix(.83,mix(.43+.19*micro.b,.14,pool),rain10);reflectivity=.12+(.27+.29*pool)*rain10;strength=.74-.64*pool*rain10;
+ }
+ if(theme==2.&&weather7>.0){
+ float blow=noise(vec2(p.x*.24-clock*1.12,p.y*1.08)+cloud*2.+n);
+ a=mix(a,vec3(.89,.64,.34),.53*weather7*smoothstep(.49,.85,blow));
  }
  if(theme==0.)a=mix(a,vec3(.78,.87,.96),weather7*(.12+.15*broad.b));
  }else if(matID(vec3(41,126,174))||matID(vec3(129,183,206))){
@@ -886,17 +898,44 @@ function footprint(p,q){
  let a=(q-p.s)/p.l,b=p.w*Math.sqrt(max(0,1-a*a))*(.91+.076*sin(q*1.39)+.055*sin(q*4.53)),c=p.x+.24*sin(q*.52)
  return [max(-5.18,c-b),min(5.18,c+b)]
 }
+let holes10=[],dunes10=[],fans10=[],snakes10=[]
+function dirt10(q){
+ if(track===1)return !((q>=116&&q<188)||(q>=428&&q<496)||(q>=N-428&&q<N-348)||(q>=N-196&&q<N-128))
+ return track===3&&((q>=168&&q<552)||(q>=852&&q<1240)||(q>=N-828&&q<N-336))
+}
+function dune10(q){return track===2&&dunes10.some(p=>q>=p&&q<p+48)}
+function terrain10(){
+ fans10=[];holes10=[];snakes10=[];dunes10=[]
+ for(let i=0;i<22;i++){
+ let q=88+i*125+floor(23*sin(i*5))
+ if(q>N-65||q>fork.start-55&&q<fork.end+55)continue
+ if(track===0&&!patches.some(p=>abs(p.s-q)<p.l+4))holes10.push([q,[1,-1,-2.25,2.55,.93][i%5],.43+.09*cos(i)])
+ if(track===2&&i%3===0)dunes10.push(4*floor(q/4))
+ }
+ if(track===2)patches=patches.filter(a=>!dunes10.some(p=>a.s+a.l>p-2&&a.s-a.l<p+50))
+ if(track===3)patches=patches.filter(a=>!dirt10(a.s)&&!dirt10(a.s+a.l)&&!dirt10(a.s-a.l))
+}
 function surface(q,u){
  if(cut&&cutSection(q)){if(track===0)return 5
  return 0}
  if(abs(u)>5.18)return edgeType[track]
- if(track===1)return 0
+ if(track===0&&holes10.some(([d,b,r])=>abs(q-d)<r*1.28&&((q-d)/1.28)**2+(u-b)**2<r*r))return 8
+ if(dune10(q))return 9
+ if(track===1||dirt10(q))return 0
  for(let p of patches)if(abs(q-p.s)<=p.l){let [l,r]=footprint(p,q);if(u>=l&&u<=r)return p.k}
  return 0
 }
 function guard(q,k){return sin(dir(q+11)-dir(q-9))*k<-.21||q<50||q>N-36}
 function barrier(q,k){
- if(cut)return {width:fork.width,name:'BARRERA'}
+ if(cut){
+ let z=(q-fork.start)/fork.ratio,margin=min(z,fork.span-z)
+ let open=clamp((25-margin)/12,0,1)
+ return {width:fork.width+open*(k===fork.side?.68:3.1),name:'BARRERA'}
+ }
+ if(k===fork.side&&q>=fork.start&&q<=fork.start+32){
+ let a=pos(q),d=dir(q)
+ return {width:max(6.28,(3.34+fork.width-a[0]*k)/max(.52,cos(d))),name:'BARRERA'}
+ }
  if(q>fork.start+32&&q<fork.end-32)return {width:6.28,name:'BARRERA'}
  let rail=guard(q,k),width=rail?6.28:7.82,name=rail?'BARRERA':'TALUD'
  for(let a of rocks)if(k===a.side&&abs(a.s-q)<a.r+1.25){
@@ -935,10 +974,60 @@ function palm9(h,phase){
  }
  }
 }
-function house9(){
+function building10(i,k){
+ let type=(floor(i/31)+(k>0?1:0))%3
+ let stone=[0x736455,0x765552,0x746554][type]
+ if(track===0){
+ let w=5.6+type*.89
+ box(0,1.35,0,w,3.98,5.34,stone)
+ box(0,4.52,0,w+.15,2.5,5.4,0x885332)
+ for(let j=0;j<6;j++)box(0,3.48+.42*j,0,w+.32,.095,5.51,0x4c3024)
+ for(let side of [-1,1]){
+ let a=[0,8.16,-3.35],b=[side*(w*.5+.84),5.64,-3.35],c=[b[0],5.64,3.35],d=[0,8.16,3.35]
+ quad(a,b,c,d,0xf1f7ff)
+ tri(a,b,[0,5.64,-3.35],stone)
+ tri(c,d,[0,5.64,3.35],stone)
+ for(let y of [1.65,4.42])for(let z of [-1.5,1.5]){
+ box(side*(w*.5+.18),y,z,.08,1.13,1.14,0x34292a)
+ box(side*(w*.5+.24),y,z,.07,.91,.94,0xfcc974)
+ }
+ }
+ box(1.83,7.45,.97,.82,2.53,.77,stone)
+ }else if(track===1){
+ let paint=[0xffe9ba,0xffbc6b,0xe7dbbb][type]
+ box(0,2.43,0,7,6.14,7.26,paint)
+ box(0,6.43,0,8.4,2.05,8.41,0xad4625,.26)
+ box(0,5.51,0,8.38,.32,8.42,0x793623)
+ for(let side of [-1,1]){
+ for(let z of [-2.35,0,2.35]){
+ box(side*3.53,1.19,z,.11,2.5,1.36,0x432d26)
+ box(side*3.54,4.12,z,.11,1.76,1.35,0x3b424b)
+ }
+ box(side*3.95,3.06,0,1,.25,7.27,0x733b20)
+ box(side*4.39,3.94,0,.135,.13,7.27,0x773918)
+ for(let j=-8;j<=8;j++)box(side*4.39,3.52,j*.43,.09,.86,.096,0x773918)
+ for(let u of [-2.23,0,2.23])box(u,3.38,side*3.66,1.23,1.72,.12,0x305054)
+ }
+ }else{
+ let adobe=[0xe5ac67,0xf7d8a0,0xda8856][type],teal=0x207979
+ box(0,1.39,0,7,4.36,8.6,adobe)
+ box(0,3.6,0,7.33,.46,8.92,0xffe6b3)
+ box(.17,4.42,-1.8,4.55,2.13,3.46,adobe)
+ box(.17,5.53,-1.8,4.79,.22,3.67,0xffe6b3)
+ for(let side of [-1,1]){
+ box(side*4.49,2.82,0,2.46,.18,8.68,teal)
+ for(let j=-1;j<=1;j++){
+ box(side*3.56,1.23,j*2.74,.19,2.33,1.46,teal)
+ box(side*5.39,1.36,j*3.61,.17,2.83,.17,0x89552b)
+ box(j*2,1.73,side*4.32,1.33,1.55,.15,teal)
+ }
+ }
+ }
+}
+function house9(variant=0){
  for(let u of [-2.8,0,2.8])for(let z of [-2.1,2.1])box(u,.45,z,.29,4,.29,0x56311c)
  box(0,2,0,7.2,.3,5.7,0x875327)
- box(0,3.28,0,5.9,2.37,4.2,0xd7954c)
+ box(0,3.28,0,5.9,2.37,4.2,[0xd7954c,0x6db7ac,0xd45a36][variant])
  for(let z of [-2.12,2.12])for(let x of [-1.8,0,1.8])box(x,3.3,z,1.06,1.17,.05,0x312a21)
  for(let u of [-2.96,2.96])box(u,3.34,0,.06,1.13,1.5,0x312a21)
  box(0,5.41,0,7.72,2.32,6,0xb48032,.05)
@@ -993,6 +1082,15 @@ function broadleaf(h,i){
  }
 }
 function extras(q){
+ if(track===0)for(let [d,b,r] of holes10)if(d>=q&&d<q+4){
+ let ring=(i,f,h)=>{let a=PI*i/9,m=f*r*(1+.12*sin(i*17));return point(d+cos(a)*m*1.28,b+sin(a)*m,h)}
+ for(let j=0;j<18;j++){
+ let c=point(d,b,.043),a=ring(j,.76,.057),z=ring(j+1,.76,.057)
+ tri(c,a,z,0x191926,.75+.18*sin(j))
+ quad(a,z,ring(j+1,1,.084),ring(j,1,.084),j<9?0x524d49:0x343436)
+ quad(ring(j,1,.084),ring(j+1,1,.084),ring(j+1,1.19,.029),ring(j,1.19,.029),0x847972,.7+.23*cos(j*14))
+ }
+ }
  if(track!==1)for(let p of patches)if(abs(q-p.s)<=p.l+4){
  let lo=max(q,p.s-p.l),hi=min(q+4,p.s+p.l)
  for(let z=lo;z<hi;z+=.5){
@@ -1014,7 +1112,7 @@ const routes=[
  {start:147,span:185,side:-1,depth:62,width:2.19,name:'Pasarela del río',hint:'Selva y viento',color:0x966336}
 ]
 function forkRoad(){
- fork={...routes[track]};fork.offset=3.34*fork.side;fork.z=fork.start;cut=false
+ fork={...routes[track]};fork.width+=.34;fork.offset=3.34*fork.side;fork.z=fork.start;cut=false
  let raw=[],L=0,last
  function put(x,z){
  if(last)L+=hypot(x-last[0],z-last[1]);raw.push([x,z,L]);last=[x,z]
@@ -1038,7 +1136,7 @@ function cutRoad(){
  band(-112,112,start-16,start+span+16,-.17,tracks[track][3])
  for(let j=0;j<span;j++){
  let z=start+j
- if(j<14||j>span-15)band(offset-width,offset+width,z,z+1,.043,tracks[track][3])
+ if(j<14||j>span-15)band(offset-width,offset+width,z,z+1,.043,color)
  else band(offset-width,offset+width,z,z+1,.066,track===1&&j%2?0x885136:color)
  for(let k of [-1,1]){
  let u=offset+k*width
@@ -1120,6 +1218,7 @@ chunks=[];hazards()
  for(let o of [...rocks,...patches])o.s=(o.s+advance)%N
  rocks=rocks.filter(o=>o.s>82&&o.s<N-44)
  patches=patches.filter(o=>o.s-o.l>55&&o.s+o.l<N-28)
+terrain10()
 function strip(s,t,x,w,h,c){quad(point(s,x,h),point(s,x+w,h),point(t,x+w,h),point(t,x,h),c)}
 function shore9(q,k){
  if(k!==-1)return false
@@ -1140,12 +1239,12 @@ function bank(i,k,n){
 for(let i=0;i<N/4;i++){
  let s=i*4;base()
  for(let j=0;j<4;j++){
- strip(s+j,s+j+1,-5.25,10.5,0,0x39445d)
- if(j<2&&track!==2&&track!==1)strip(s+j,s+j+1,-.068,.136,.019,track===1?gold:0xe5ebf3)
+ strip(s+j,s+j+1,-5.25,10.5,0,dune10(s)?0xeab369:dirt10(s)?0x77502d:0x39445d)
+ if(j<2&&track!==2&&!dirt10(s))strip(s+j,s+j+1,-.068,.136,.019,track===1?gold:0xe5ebf3)
  }
  extras(s)
  for(let k of [-1,1]){
- if(track!==1)for(let j=0;j<4;j++)strip(s+j,s+j+1,k*5.04-.069,.138,.021,track===2?0xffdb89:0xe5ebf3)
+ if(!dirt10(s)&&!dune10(s))for(let j=0;j<4;j++)strip(s+j,s+j+1,k*5.04-.069,.138,.021,track===2?0xffdb89:0xe5ebf3)
  if(s>fork.start-15&&s<fork.end+14){
  if(s>fork.start+32&&s<fork.end-32){
  let a=6.28*k
@@ -1178,7 +1277,7 @@ for(let i=0;i<N/4;i++){
  for(let n=0;n<6;n++){let a=bank(i,k,n),b=bank(i+1,k,n),c=bank(i+1,k,n+1),d=bank(i,k,n+1);tri(a,b,c,tracks[track][3],.82+rand()*.15);tri(a,d,c,tracks[track][3],.84+rand()*.14)}
  for(let n=0;n<4;n++)tri(point(s+n,5.43*k,.03),point(s+n+1,5.43*k,.03),point(s+n+.5,(4.99+rand()*.39)*k,.032),tracks[track][3])
  let curve=sin(dir(s+12)-dir(s-8))
- if(abs(curve)>.125&&track!==1){
+ if(abs(curve)>.125&&!dirt10(s)&&!dune10(s)){
  let mark=q=>k*(1.62+.68*sin(q*.059))+curve*.83
  for(let j=0;j<4;j++){
  let q=s+j,a=mark(q),b=mark(q+1)
@@ -1194,18 +1293,18 @@ for(let i=0;i<N/4;i++){
  if(s<52||s>N-36){
  place(s,6.35*k);box(0,.58,0,.09,1.2,.09,dark)
  for(let n=0;n<8;n++)box(0,1,n*.5,.05,.12,.51,n%2?red:snow)
- if(i%3!==0){place(s,8.7*k,.25);let color=[red,gold,0x3071fe,0x962fcc,0x00baad][floor(rand()*5)]
- for(let m of [-1,1]){box(m*.15,.43,0,.22,.94,.28,dark);box(m*.43,1.5+.12*m,0,.16,.78,.22,color)}
- box(0,1.18,0,.68,.8,.42,color);box(0,1.75,0,.41,.43,.4,0xffb988);box(0,1.95,0,.49,.21,.45,color)}
+ if(i%3!==0){
+ let color=[red,gold,0x3071fe,0x962fcc,0x00baad][floor(rand()*5)]
+ fans10.push([s,k,color,i*5.13+k])
+ place(s,8.15*k,.17);shadeStamp(ox,oz,.45,.92,.5)
+ for(let m of [-1,1])box(m*.127,.398,0,.19,.85,.215,dark)
+ }
   }else if(track===3&&i%17===5&&!shore9(s,k)){
- place(s,k*13,.24);house9()
+ place(s,k*13,.24);house9(i%3)
  }else if(track===1&&k===1&&(s===72||i%181===54)){
  place(s,15,.7);chapel9()
  }else if(track!==3&&i%31===6&&!shore9(s,k)){
- place(s,k*15,.67);shadeStamp(ox,oz,4.7,4.8,.59);box(0,1.22,0,7,4.47,6,0x844940);box(0,4.1,0,8,1.97,7,track===0?snow:0x5c3433,.36)
- box(2,4.63,1,.65,1.74,.6,0x653b35)
- for(let u of [-1,1])for(let m of [-1.54,0,1.54]){box(3.51*u,2,m,.06,1.09,.97,0xf9c176);box(3.56*u,2,m,.06,1.09,.09,0x4e3031)}
- for(let m of [-2,0,2])box(m,2,-3,.98,1,.08,0xffd375)}
+ place(s,k*(track===2?16:15),.67);shadeStamp(ox,oz,4.7,4.8,.59);building10(i,k)}
  if(i%3===1&&!(shore9(s,k))){
  place(s,9.51*k,.22);boulder(.85+rand()*.82,.68+rand()*1.84,track===2?0xcf7741:0x6c7380)}
  if(track===1||track===2||track===3){
@@ -1414,9 +1513,16 @@ function makeCar(replica=false){
  for(let i=7;i<body.length;i++){
  let f=(i-6)/3;body[i][2]-=nose*f;body[i][1]-=nose*f*.61
  }
+ // Suavizar las transiciones entre las secciones de la carrocería.
+ let smooth=[]
+ for(let i=0;i<body.length-1;i++){
+ let a=body[max(0,i-1)],b=body[i],c=body[i+1],d=body[min(body.length-1,i+2)]
+ smooth.push(b,b.map((u,j)=>j===0?(u+c[j])*.5:clamp((9*(u+c[j])-a[j]-d[j])/16,min(u,c[j])-.007,max(u,c[j])+.007)))
+ }
+ smooth.push(body[body.length-1]);body=smooth
  function roundLamp(x,y,z,r,c){
- for(let n=0;n<16;n++){
- let a=n*PI/8,b=a+PI/8
+ for(let n=0;n<32;n++){
+ let a=n*PI/16,b=a+PI/16
  tri([x,y,z],[x+r*cos(a),y+r*sin(a),z],[x+r*cos(b),y+r*sin(b),z],c)
  }}
  for(let k of [-1,1]){
@@ -1455,11 +1561,11 @@ function makeCar(replica=false){
  // Neumáticos, discos, radios y molduras
  for(let z of [-1.43,1.44]){
  let p=(a,r,x)=>[k*x,.447+r*cos(a),z+r*sin(a)]
- for(let i=0;i<32;i++){
- let a=PI*i/16,b=a+PI/16
+ for(let i=0;i<64;i++){
+ let a=PI*i/32,b=a+PI/32
  for(let [r,R,u,U,c] of [[.435,.435,.83,1.104,0x151922],[.435,.406,1.104,1.129,0x282a30],[.406,.324,1.129,1.134,0x11131c],[.324,.291,1.134,1.138,rim],[.29,0,1.132,1.132,ink],[.228,0,1.137,1.137,0x535861],[.082,0,1.15,1.15,rim]]){
  quad(p(a,r,u),p(b,r,u),p(b,R,U),p(a,R,U),c,.75+.24*cos(a))}
- if(i%([4,2,8,4,2,4,8,4,2,4][model])===0)quad(p(a,.054,1.149),p(a+.49,.054,1.149),p(a+.32,.31,1.143),p(a+.14,.31,1.143),rim)
+ if(i%(2*[4,2,8,4,2,4,8,4,2,4][model])===0)quad(p(a,.054,1.149),p(a+.49,.054,1.149),p(a+.32,.31,1.143),p(a+.14,.31,1.143),rim)
  if(cos(a)>-.45)quad(p(a,.435,1.109),p(b,.435,1.109),p(b,.48,1.109),p(a,.48,1.109),paint,.92+.19*cos(a))
  }}
  // Faros, difusor y alerón
@@ -1737,6 +1843,12 @@ function startRace(repeat){
  if(!player)return
  if(repeat)lap++;else{lap=1;prev=null;prevTime=null}
  clearInputs();resetMotion();started=paused=false;scene='race';s=t=v=vx=ptr=message=0;x=-1.32;run=[];loadGhost()
+ snakes10=[]
+ if(track===3)for(let i=0;i<6;i++){
+ let q=185+429*i+Math.random()*136
+ if(q>fork.start-70&&q<fork.end+95||patches.some(p=>abs(p.s-q)<p.l+4))continue
+ snakes10.push({q,side:i%2?1:-1,length:.64+.24*Math.random(),born:null})
+ }
  weatherZones=[.055,.525].map(base=>{let start=N*(base+.177*Math.random());return [start,start+N*(.13+.104*Math.random())]})
  updateWeather()
  mixMusic()
@@ -1776,10 +1888,10 @@ function trail(dt){
  emit=0
  for(let i=0;i<4;i++){
  let [a,b]=tyres[i],k=wheelType[i],u=x+a*cos(heading)+b*sin(heading),q=s+b*cos(heading)-a*sin(heading)
- if(!k&&track===1&&storm&&i>1&&Math.random()<intensity)k=2
+ if(!k&&track===1&&dirt10(q)&&!cut&&storm&&i>1&&Math.random()<intensity)k=2
  let p=point(q,u,.119)
  if(v>4&&(k||skid>.42)&&k!==5){
- let c=[0xabb0b8,0xbbeeff,0x7d4826,0x8d8273,0xf3faff,0xadf6ff,0x9aaf55,0xe6b471][k]
+ let c=[0xabb0b8,0xbbeeff,0x7d4826,0x8d8273,0xf3faff,0xadf6ff,0x9aaf55,0xe6b471,0x625a50,0xe6b471][k]
  if(k||i>1)for(let n=0;n<(k===1?5:k===2?4:2);n++)speck(p,c,Math.sign(a),min(1.36,.38+v*.03))
  }
  if(i>1&&v>3&&(skid>.4||k===2||keys.brake)){
@@ -1790,8 +1902,57 @@ function trail(dt){
  }
  while(marks.length&&(t-marks[0][4]>6||marks.length>240))marks.shift()
 }
+let animation10=0
+function people10(){
+ for(let [q,k,color,phase] of fans10){
+ if(min(abs(q-s),N-abs(q-s))>75)continue
+ place(q,8.15*k,.17)
+ let a=animation10*(4.2+.67*cos(phase))+phase,jump=.11*max(0,sin(a))**2
+ let shirt=1.096+jump,skin=phase%3>1?0xe69d6b:0xaa6c47
+ box(0,shirt,0,.555,.684,.34,color,.89)
+ box(0,shirt+.517,0,.341,.37,.344,skin)
+ box(0,shirt+.692,0,.384,.157,.374,color)
+ box(-k*.16,shirt+.645,0,.323,.065,.4,color)
+ for(let m of [-1,1]){
+ let angle=.82+.62*sin(a+m*.75)+(m*k<0?.78:0)
+ let px=m*.218,py=shirt+.207
+ for(let l=0;l<2;l++){
+ let fx=px+m*.32*sin(angle),fy=py+.32*cos(angle)
+ let u=.087*cos(angle),w=-.087*m*sin(angle)
+ let A=[px-u,py-w,-.09],B=[px+u,py+w,-.09],C=[fx+u,fy+w,-.09],D=[fx-u,fy-w,-.09]
+ let E=[px-u,py-w,.09],F=[px+u,py+w,.09],G=[fx+u,fy+w,.09],H=[fx-u,fy-w,.09]
+ quad(A,B,C,D,color);quad(E,F,G,H,color);quad(A,E,H,D,color,.74);quad(B,F,G,C,color,.83)
+ px=fx;py=fy;angle-=.71
+ }
+ box(px,py,0,.158,.173,.16,skin)
+ }
+ }
+ base()
+}
+function reptiles10(){
+ if(track!==3||cut)return
+ for(let snake of snakes10){
+ let d=snake.q-s
+ if(d>61||d< -8)continue
+ if(snake.born===null)snake.born=t
+ let age=t-snake.born,offset=snake.side*(age*1.46-2.87)
+ if(abs(offset)>5.55)continue
+ let length=snake.length,phase=t*9+snake.q
+ function spine(j,h){
+ let f=j/19,wide=.035*min(1,(1.08-f)*3)
+ return point(snake.q+.069*sin(f*11+phase)+h*wide,offset-snake.side*f*length,.045+wide*(1-abs(h)))
+ }
+ for(let j=0;j<19;j++){
+ for(let h of [-1,1])quad(spine(j,h),spine(j,0),spine(j+1,0),spine(j+1,h),j%4<2?0x3a2e1b:0x9b8137,h<0?.67:1)
+ }
+ place(snake.q+.069*sin(phase),offset,.066)
+ box(0,0,0,.109,.055,.08,0x423b19,.62);base()
+ }
+}
 function effects(){
- if(!dust.length&&!marks.length)return
+ if(s<126||s>N-112)people10()
+ reptiles10()
+ if(!verts.length&&!dust.length&&!marks.length)return
  base()
  for(let [a,b,c,d,time,k] of marks)quad(a,b,d,c,k)
  for(let {p:[x,y,z],k,r,life} of dust)if(life>0){
@@ -1825,7 +1986,7 @@ function nitroHUD(){
 let grime=0,heading=0,travel=0,yaw=0,steering=0,skid=0,impact=0,hits=0,hitSide=0,ground=0,driftTime=0,kmTop=0,hand=0,shift=0,rpm=900,gear=1,roll=0,shake=0,wet=0,loose=0,camYaw=0,crashName='',dust=[],marks=[],emit=0,lastW=[],wheelType=[0,0,0,0],wheelPhase=0
 const tyres=[[-.916,1.43],[.916,1.43],[-.916,-1.43],[.916,-1.43]]
 // Coeficiente lateral, resistencia al avance y tracción
-const terrain=[['ASFALTO',1,.0,1],['AGUA',.55,.115,.64],['BARRO',.43,.235,.48],['GRAVA',.68,.085,.75],['NIEVE',.48,.118,.64],['HIELO',.3,.008,.55],['HIERBA',.59,.135,.58],['ARENA',.64,.151,.67]]
+const terrain=[['ASFALTO',1,.0,1],['AGUA',.55,.115,.64],['BARRO',.43,.235,.48],['GRAVA',.68,.085,.75],['NIEVE',.48,.118,.64],['HIELO',.3,.008,.55],['HIERBA',.59,.135,.58],['ARENA',.64,.151,.67],['BACHE',.91,.023,.97],['ARENA FINA',.969,.004,.974]]
 let intensity=0,ramp=0,weatherZones=[],hadStorm=false,reverse=0,brakeWait=0,wall=0,assist=0
 function updateWeather(dt=0){
  let inside=weatherZones.some(([a,b])=>s>=a&&s<b)
@@ -1920,7 +2081,7 @@ function resize(){
  const bounds7=canvas.getBoundingClientRect?.()
  viewW=bounds7?.width||innerWidth;viewH=bounds7?.height||innerHeight
  if(!viewW||!viewH)return
- let r=min(devicePixelRatio,1.65,1660/viewW,Math.sqrt(1450000/(viewH*viewW)))
+ let r=min(max(1.35,devicePixelRatio),2.55,2600/viewW,Math.sqrt(2850000/(viewH*viewW)))
  let w=Math.round(viewW*r),h=Math.round(viewH*r)
  if(canvas.width!==w||canvas.height!==h){
  canvas.width=w;canvas.height=h;atmosphere.width=w;atmosphere.height=h
@@ -1964,25 +2125,28 @@ function step(dt){
  let turn=Number(!!keys.right)-Number(!!keys.left),gas=(keys.gas||boosting)&&!keys.brake?1:0
  hand=mix(hand,keys.hand?1:0,min(1,dt*(keys.hand?17:6)))
  steering=mix(steering,turn,min(1,dt*(turn?14:19)))
- let grip=0,resist=0,drive=0,pull=0,front=0,rear=0,worst=1.1
+ let grip=0,resist=0,drive=0,pull=0,front=0,rear=0,worst=Infinity
  wet=loose=ground=0
  for(let j=0;j<4;j++){
  let [a,b]=tyres[j],u=x+a*cos(heading)+b*sin(heading),q=s+b*cos(heading)-a*sin(heading),type=surface(q,u)
+ if(type===8&&wheelType[j]!==8&&!airY&&v>3){
+ kick=max(kick,.048);shake=max(shake,.034);v*=.996;burst(175,.115,.12)
+ }
  wheelType[j]=type
  let [,g,r,f]=terrain[type]
  g*=1+(traction-7)*.055
- if(type)f*=1+(traction-7)*.047
- if(g<worst){ground=type;worst=g}
+ if(type&&type<8)f*=1+(traction-7)*.047
+ if(g<worst||type>=8){ground=type;worst=g}
  grip+=g*.25;resist+=r*.25;drive+=f*.25;pull+=Math.sign(a)*r*.5
  if(j<2)front+=g*.5;else rear+=g*.5
  if(type===1)wet+=.25;else if(type&&type!==5)loose+=.25
  }
- if(track===1&&storm&&!ground&&!airY){wet=.37*intensity;grime=min(1,grime+dt*v*.005*intensity)}
+ if(track===1&&storm&&dirt10(s)&&!cut&&!ground&&!airY){wet=.37*intensity;grime=min(1,grime+dt*v*.005*intensity)}
  grime=clamp(grime+dt*(ground===2?1.9:ground===1?-1.3:loose*.13),0,1)
  const grade=slope(s),br=keys.brake?1:0
- let prior=pos(s)[1],top=ceiling()*(track===3?1-.03*intensity:1),cap=top*(boosting?1.25:1)
+ let prior=pos(s)[1],top=ceiling()*(track===3?1-.03*intensity:1),cap=top*(boosting?1.30:1)
  let thrust=(12.8-.101*v)*(1+.064*(acc-7))+2.46*(v/top)**3
- let force=gas*(thrust+(boosting?14:0))*drive*(shift>0?.44:1)*(1-.68*hand)-(.65+.00255*v*v+resist*v*1.52)-br*17.8*(1+.074*(stopping-7))*Math.sqrt(grip)-hand*(6.3+v*.108)-9.81*sin(grade)-abs(sin(heading-travel))*7.8
+ let force=gas*(thrust+(boosting?17:0))*drive*(shift>0?.44:1)*(1-.68*hand)-(.65+.00255*v*v+resist*v*1.52)-br*17.8*(1+.074*(stopping-7))*Math.sqrt(grip)-hand*(6.3+v*.108)-9.81*sin(grade)-abs(sin(heading-travel))*7.8
  if(gas&&!br&&hand<.1&&v<3)force=max(force,3.2)
  if(airY>0)force=-.00255*v*v
  if(!airY&&br&&v<.24&&!keys.hand){
@@ -2024,11 +2188,22 @@ function step(dt){
  rotation=atan2(sin(rotation),cos(rotation))
  travel=clamp(travel-rotation,-1.28,1.28);heading=clamp(heading-rotation,-1.47,1.47)
  vx=pace*sin(travel);x+=vx*dt
- if(!cut&&s<fork.start&&s+ds>=fork.start&&abs(x-fork.offset)<fork.width-1.08&&abs(travel)<.21){
- cut=tookCut=true;x-=fork.offset;lastW=[]
- }else if(cut&&s+ds<fork.start){cut=false;x+=fork.offset;lastW=[]}
- else if(cut&&s+ds>=fork.end){cut=false;x+=fork.offset;lastW=[]}
- s=max(0,s+ds);t+=dt
+ s=max(0,s+ds)
+ // Proyectar el centro del vehículo en la vía recta durante toda la bifurcación.
+ if(!cut&&ds>0&&s>=fork.start&&s<fork.start+33){
+ let [wx,,wz]=point(s,x),z=wz-fork.z,offset=wx-fork.offset,a=dir(s)
+ let angle=atan2(sin(a+travel),cos(a+travel))
+ if(z>=3&&z<=25&&abs(offset)<fork.width-.58&&abs(offset+sin(angle)*3)<fork.width-.43){
+ s=fork.start+z*fork.ratio;x=offset
+ heading=atan2(sin(heading+a),cos(heading+a));travel=angle
+ cut=tookCut=true;lastW=[];wall=0
+ }
+ }else if(cut&&(s<fork.start||s>=fork.end)){
+ let bound=s<fork.start?fork.start:fork.end
+ s=bound+(s-bound)/fork.ratio;cut=false;x+=fork.offset;lastW=[];wall=0
+ heading-=dir(s);travel-=dir(s)
+ }
+ t+=dt
  suspension(dt,prior,grade)
  impact=max(0,impact-dt);shake*=Math.exp(-dt*7)
  let side=Math.sign(x)||1,edge=barrier(s,side),extent=1.04*abs(cos(heading))+1.94*abs(sin(heading))
@@ -2124,15 +2299,15 @@ function render(){
  gl.uniform1f(U('aspect'),canvas.width/canvas.height);gl.uniform1f(U('lens'),projection())
  draw(gate);if(s>fork.start-230&&s<fork.end+210)draw(cutMesh)
  for(let c of chunks)if(abs((c.s-s+N*1.5)%N-N/2)<226)draw(c.m)
- draw(mountains);if(!menu)effects()
+ draw(mountains);effects()
  auto(s,x,heading,v,roll,false,airY,airPitch);if(menu)return
  if(g&&abs(g[1]-s)<170){let actual=cut;cut=g[6]>.5;auto(...g.slice(1,6),true,g[7],g[8]);cut=actual}
  projectName(g,eye,d,.323-slope(s)*.88)
  drawAir();nitroHUD();mini(g);$('lap').textContent='VUELTA '+String(lap).padStart(2,'0');$('time').textContent=fmt(t);$('km').textContent=Math.round((v+reverse)*3.6)
  $('gear').textContent=reverse?'R':gear;$('rpmFill').style.transform='scaleX('+rpm/7800+')'
- for(let j=0;j<4;j++)$('w'+j).style.background=['#fff','#48dcff','#ce7e43','#dda56e','#b9d1ff','#74f3ff','#7bdb54','#ffca54'][wheelType[j]]
+ for(let j=0;j<4;j++)$('w'+j).style.background=['#fff','#48dcff','#ce7e43','#dda56e','#b9d1ff','#74f3ff','#7bdb54','#ffca54','#675e56','#fac37b'][wheelType[j]]
  let grade=Math.round(Math.tan(slope(s))*100)
- $('surface').textContent=(airY>0?'EN EL AIRE':track===1&&!ground?(storm?'BARRO':'TIERRA'):terrain[ground][0])+'  '+(grade>0?'↑ +':grade<0?'↓ ':'')+grade+'%'
+ $('surface').textContent=(airY>0?'EN EL AIRE':!cut&&dirt10(s)&&!ground?(storm&&track===1?'BARRO':'TIERRA'):terrain[ground][0])+'  '+(grade>0?'↑ +':grade<0?'↓ ':'')+grade+'%'
  $('note').textContent=!started?'ACELERA PARA SALIR':reverse?'REVERSA':wall?(wall>0?'◀ GIRA A LA IZQUIERDA':'GIRA A LA DERECHA ▶'):impact>.17?'IMPACTO · '+crashName:skid>.52?'DERRAPE':keys.hand?'FRENO DE MANO':ground?terrain[ground][0]:''
  let gap=g?Math.round(g[1]-s):0
  $('delta').textContent=!prev?'':(!g||t>=prev[prev.length-1][0])?'FANTASMA EN META':abs(gap)<2?'FANTASMA A LA PAR':'FANTASMA　'+abs(gap)+' m '+(gap>0?'DELANTE':'DETRÁS')
@@ -2160,8 +2335,16 @@ function home(){
 }
 tracks.forEach(([name,label],i)=>{
  let b=document.createElement('button')
- let [sky,peak,land,tree]=[['#8cc2eb','#7b91b3','#e4edff','#425470'],['#8acfe6','#49786f','#83ad52','#1f5338'],['#f5bf72','#af5539','#e39963','#763428'],['#80dbed','#328473','#6ea640','#0a512f']][i]
- b.innerHTML='<svg viewBox="0 0 140 100" preserveAspectRatio="xMidYMid slice"><rect width="140" height="100" fill="'+sky+'"/><circle cx="99" cy="23" r="11" fill="#fff6cc"/><path fill="'+peak+'" d="M0 54L24 23 46 42 77 14 140 55V85H0"/><path fill="'+land+'" d="M0 48Q60 64 140 40V100H0"/><path fill="#343947" d="M20 100Q114 65 71 53H78Q122 65 91 100"/><path stroke="#fad882" fill="none" stroke-width="2" stroke-dasharray="7 5" d="M56 100Q119 65 74 53"/><path fill="'+tree+'" d="'+(i===2?'M0 70V38L12 35 19 13 38 15 44 60 55 64Z':'M0 75L13 24 26 75M24 67L36 17 48 67M104 69L122 19 140 69M49 62L56 34 63 62')+'"/></svg><span>'+name.toUpperCase()+'</span>'
+ let title=['Nevado Huascarán','Baños del Inca','Huacachina','Selva amazónica'][i]
+ let art=[
+ '<path fill="#567baa" d="M0 62 25 29 36 37 51 19 68 13 79 22 99 10 112 17 140 50V100H0Z"/><path fill="#fcffff" d="M0 62 25 29 36 37 51 19 68 13 79 22 99 10 112 17 140 50 107 30 110 39 97 24 84 42 77 31 68 46 61 28 43 49 34 42 24 49 25 40Z"/><path fill="#a8d9f2" d="m99 10-2 14-13 18 4-12-9-8zm-31 3-7 15-18 21 12-25zm44 4 28 33-33-20Z"/><path fill="#245169" d="M0 47 41 60 74 66 140 46V100H0Z"/><path fill="#54d8db" d="M26 70 78 64 119 69 95 88 27 84Z"/><path fill="#163752" d="M0 45 26 65 51 72 32 83 140 75V100H0Z"/>',
+ '<path fill="#77a155" d="M0 47Q14 12 39 29T87 26T140 32V80H0Z"/><path fill="#f3d391" d="M19 38H85V61H19ZM83 30H122V58H83Z"/><path fill="#b74823" d="M9 40 26 27H78L91 40ZM75 32 87 19H117L131 32Z"/><path fill="#623f31" d="M28 56V46H38V56ZM51 57V46H61V57ZM95 58V44Q102 32 109 44V58Z"/><path fill="#946443" d="M0 59 80 50 140 58V100H0Z"/><ellipse fill="#50c9ca" stroke="#efc795" stroke-width="5" cx="68" cy="66" rx="60" ry="13"/><path stroke="#fff" opacity=".85" stroke-width="4" stroke-linecap="round" fill="none" d="M44 61C29 49 59 43 43 30M66 66C51 51 80 44 65 24M86 58C74 49 96 41 87 33"/>',
+ '<path fill="#f19334" d="M0 42Q59 4 95 41L140 14V100H0Z"/><path fill="#ffcb5d" d="M0 42Q33 21 68 29L19 56ZM62 57 140 14Q106 42 124 64Z"/><path fill="#bd6327" d="M0 46Q33 58 92 45T140 38V100H0Z"/><ellipse fill="#169aaf" stroke="#ffcd76" stroke-width="5" cx="72" cy="64" rx="60" ry="13"/><path fill="#a4ece1" d="m38 64 57-5-13 4 26 3-52 2Z"/><path stroke="#643823" stroke-width="4" fill="none" d="M23 75Q22 42 36 32M119 63 111 41"/><path fill="#275b32" d="M36 33Q21 25 9 44Q17 21 34 28Q28 19 20 17Q37 13 39 27Q55 13 63 34Q47 24 40 32Q55 33 52 49L36 34 21 54ZM111 42 92 48Q96 34 110 39Q100 31 99 29Q113 28 114 38Q129 28 133 42L114 41 124 55Z"/>',
+ '<path fill="#318b67" d="M0 35Q17 17 33 31Q49 12 67 37Q80 21 94 35Q112 9 140 30V100H0Z"/><path fill="#9cdbbc" d="M60 43Q111 47 73 57T126 85H21Q8 69 59 60T60 43Z"/><path fill="#104936" d="M0 0H16L28 55 55 60 0 87ZM140 0H129L103 60 140 69Z"/><path fill="#68be42" d="M27 52 15 32 30 41Q30 22 51 17L35 42Q54 31 62 45L30 48 44 58ZM114 50Q83 47 80 28L108 42Q83 15 101 12L114 41 127 18 140 35Z"/><path fill="#123d34" d="M0 0H68L52 12 23 8 28 29 0 21ZM140 0H86L101 8 117 6 128 20 140 29Z"/>'
+ ][i]
+ let sky=['#58b5f4','#7ecce8','#ffb75b','#63cbc2'][i]
+ b.title=title;b.setAttribute('aria-label',name+' · '+title)
+ b.innerHTML='<svg viewBox="0 0 140 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="dawn'+i+'" x2="0" y2="1"><stop stop-color="'+sky+'"/><stop offset="1" stop-color="#fff1bf"/></linearGradient></defs><rect width="140" height="100" fill="url(#dawn'+i+')"/><circle cx="'+[25,104,84,65][i]+'" cy="20" r="11" fill="#fff7cb"/>'+art+'</svg><span>'+name.toUpperCase()+'</span>'
  b.onclick=()=>{if(i!==track&&$('loading').hidden){$('loading').hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>{track=i;saveData('track',track);build();home();$('loading').hidden=true}))}}
  $('choices').appendChild(b)
 })
@@ -2197,6 +2380,8 @@ function installInfo(){
 if(typeof location!=='undefined')installInfo()
 var then=performance.now(),lastMenu=0
 function loop(now){if((canvas.clientWidth&&abs(canvas.clientWidth-viewW)>1)||(canvas.clientHeight&&abs(canvas.clientHeight-viewH)>1))resize();let dt=clamp((now-then)/1000,0,1);then=now
+ if(!paused)animation10+=dt
+ if(scene==='race'&&!paused&&!started&&now-lastMenu>33){lastMenu=now;render()}
  if(scene==='home'&&!drag&&now-lastMenu>48&&$('picker').hidden&&$('loading').hidden){view+=min(90,now-lastMenu)*.00029;lastMenu=now;render()}
  if(scene==='result'&&now-resultTime<1100){let r=clamp((now-resultTime)/1000,0,1);$('heading').textContent=fmt(t*(1-(1-r)**3))}
  if(!paused&&started){if(!run.length)run.push(sample());while(dt>0&&!paused){let h=min(dt,1/120);step(h);dt-=h}render()}
