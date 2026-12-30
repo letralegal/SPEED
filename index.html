@@ -2763,10 +2763,25 @@ function id9(){
 }
 const used9=new Set()
 for(const p of pilots){if(used9.has(p.id))p.id=id9();used9.add(p.id)}
+const hidden10=new Set(read('hiddenPilots10',[]))
+function hide10(p){
+ hidden10.add(name9(p))
+ saveData('hiddenPilots10',[...hidden10])
+}
+function local10(p){
+ if(p.cloud){
+  const remote=cloud9[p.cloud]
+  const localId=Number(p.cloud.slice(p.cloud.lastIndexOf('_')+1))
+  const mine=net.uid&&p.cloud===net.uid+'_'+localId&&Number.isSafeInteger(localId)&&!pilots.some(a=>a.id===localId)
+  p={source10:p.cloud,name:p.name,face:p.face,id:mine?localId:id9(),times:Array.from({length:6},(_,i)=>mine?remote?.times?.[i]??null:null),dates:Array.from({length:6},(_,i)=>mine?remote?.dates?.[i]??null:null)}
+  pilots.push(p)
+ }
+ return p
+}
 function choices9(){
  const all=pilots.slice(),names=new Set(all.map(name9))
  for(const [key,p] of Object.entries(cloud9)){
-  if(typeof p?.name!=='string'||!p.name.trim()||names.has(name9(p)))continue
+  if(typeof p?.name!=='string'||!p.name.trim()||hidden10.has(name9(p))||names.has(name9(p)))continue
   names.add(name9(p))
   all.push({cloud:key,name:p.name.trim(),face:[0,1,2].includes(p.face)?p.face:0})
  }
@@ -2790,23 +2805,14 @@ function showPeople(){
  let div=document.createElement('div');div.className='person'
  let btn=document.createElement('button');btn.innerHTML=icon(p.face)+'<span></span>';btn.lastElementChild.textContent=p.name
  btn.onclick=()=>{
- if(p.cloud){
-  const remote=cloud9[p.cloud]
-  const localId=Number(p.cloud.slice(p.cloud.lastIndexOf('_')+1))
-  const mine=net.uid&&p.cloud===net.uid+'_'+localId&&Number.isSafeInteger(localId)&&!pilots.some(a=>a.id===localId)
-  p={name:p.name,face:p.face,id:mine?localId:id9(),times:Array.from({length:6},(_,i)=>mine?remote?.times?.[i]??null:null),dates:Array.from({length:6},(_,i)=>mine?remote?.dates?.[i]??null:null)}
-  pilots.push(p);storeLocal(playerKey,pilots)
- }
+ if(p.cloud){p=local10(p);storeLocal(playerKey,pilots)}
  player=p;model=p.model??0;if(p.colors){p.paints=p.paints||{};p.paints[model]=p.paints[model]||p.colors.slice()}colors=paintFor(model);makeCar();$('picker').hidden=true;home()}
- if(p.cloud){
-  let label=document.createElement('small');label.textContent='NUBE';btn.append(label)
-  div.append(btn);$('list').append(div);continue
- }
  let edit=document.createElement('button');edit.textContent='Editar';edit.onclick=()=>editor(p)
  let del=document.createElement('button');del.textContent='Borrar';del.style.background='#6e1c2b';del.onclick=()=>{
-  let pw=prompt('Contraseña para eliminar a '+p.name+':');
+  let pw=prompt('Contraseña para eliminar a '+p.name+(p.cloud?' de este dispositivo':'')+':');
   if(pw!=='RESET'){if(pw!==null)alert('Contraseña incorrecta.');return;}
-  let pName=p.name.trim().toLowerCase();
+  hide10(p)
+  if(p.cloud){showPeople();return}
   pilots=pilots.filter(x=>x!==p);
   for(let i=0;i<6;i++){
     let lg=read('leader6-'+i,null);
@@ -2816,7 +2822,7 @@ function showPeople(){
     net.api.remove(nr('records/'+ownKey(p))).catch(()=>{});
     for(let i=0;i<6;i++){
       let ng=net.ghosts?.[i];
-      if(ng&&(ng.id===ownKey(p)||(ng.name||'').trim().toLowerCase()===pName)){
+      if(ng&&ng.id===ownKey(p)){
         net.api.remove(nr('ghosts/'+i)).catch(()=>{});
       }
     }
@@ -2841,8 +2847,13 @@ function editor(p){
 }
 $('edit').onsubmit=e=>{
  e.preventDefault();let name=$('nick').value.trim().replace(/\s+/g,' ')
- if(!name||choices9().some(p=>p!==editing&&name9(p)===name.toLowerCase())){$('err').textContent='Elige un nombre único.';return}
- if(editing)Object.assign(editing,{name,face});else {page9=Math.floor(pilots.length/4);pilots.push({name,face,id:id9(),times:Array(6).fill(null)})}
+ if(!name||choices9().some(p=>p!==editing&&(!editing?.cloud||p.cloud!==editing.cloud)&&name9(p)===name.toLowerCase())){$('err').textContent='Elige un nombre único.';return}
+ if(editing){
+  if(name9(editing)!==name.toLowerCase())hide10(editing)
+  editing=local10(editing)
+  Object.assign(editing,{name,face})
+  page9=Math.floor(pilots.indexOf(editing)/4)
+ }else {page9=Math.floor(pilots.length/4);pilots.push({name,face,id:id9(),times:Array(6).fill(null)})}
  storeLocal(playerKey,pilots);showPeople()
 }
 $('tag').onclick=$('profiles').onclick=$('cancel').onclick=showPeople
