@@ -484,6 +484,25 @@ html, body {
 }
 
 </style>
+<style>
+#topbar{position:absolute;z-index:4;top:max(3vmin,env(safe-area-inset-top));right:max(5vmax,env(safe-area-inset-right));display:flex;gap:1.6vmin;align-items:center}
+#topbar>*{position:relative!important;inset:auto!important;margin:0!important;height:9vmin!important;flex:none}
+#topbar #music{width:10vmin}
+#topbar #resetRankBtn{color:#fff;border:1px solid #fff4;border-radius:1.2vmin;padding:0 2.4vmin;font:900 2.5vmin Arial}
+#topbar #tag{max-width:30vmax}
+#title{top:3vmin!important;font-size:min(6vmax,9vmin)!important}
+#panel{bottom:3vmin!important;width:44vmax!important}
+#detail{height:10vmin!important;padding:1vmin 2vmin!important}
+#detail canvas{height:8.5vmin;width:auto}
+#choices{grid-template-columns:1fr 1fr!important;margin:1.4vmin 0 1.6vmin!important}
+#choices button{height:17vmin!important}
+#choices span{font-size:min(2.8vmin,1.8vmax)!important}
+#start,#onlineBtn{height:8.4vmin!important}
+#home .row{margin-top:1.4vmin!important}
+.row button{height:7vmin!important}
+#home.garaging #panel{top:50%!important;bottom:auto!important;transform:translateY(-50%) scale(var(--fit,1))!important;transform-origin:left center}
+#home.garaging #modelLine{margin:.6vmin 0}
+</style>
 <section id=loader7 hidden>
 <h1><i>///</i>RALLY</h1>
 <small>PREPARANDO LA MÚSICA</small>
@@ -2860,20 +2879,71 @@ function tryLockLandscape() {
 document.addEventListener('pointerdown', tryLockLandscape, { once: true });
 
 
-$('resetRankBtn').onclick=()=>{
-  let pw=prompt('Contraseña para reiniciar todos los rankings:');
-  if(pw!=='RESET'){if(pw!==null)alert('Contraseña incorrecta.');return;}
-  for(const p of pilots){p.times=[null,null,null,null];p.dates=[null,null,null,null];}
-  for(let i=0;i<4;i++){localStorage.removeItem('rn2-leader6-'+i);ghostStore[i]=null;}
-  storeLocal(playerKey,pilots);
-  if(net.ok&&net.api&&net.db){
-    net.api.remove(nr('records')).catch(()=>{});
-    net.api.remove(nr('ghosts')).catch(()=>{});
-  }
-  net.records={};net.ghosts={};
-  record=Infinity;rankBoard();loadGhost();
-  alert('Rankings reiniciados.');
+// Botones junto al perfil
+const topbar=document.createElement('div');topbar.id='topbar';$('home').append(topbar);topbar.append($('music'),$('resetRankBtn'),$('tag'));
+// El garaje se ajusta al alto de la pantalla
+function fitGarage(){let h=$('panel').offsetHeight,H=$('home').clientHeight;if(h&&H)$('panel').style.setProperty('--fit',Math.min(1,H*.95/h))}
+if(window.ResizeObserver){let ro=new ResizeObserver(fitGarage);ro.observe($('panel'));ro.observe($('home'))}
+
+// Reinicio de rankings, también en los demás teléfonos
+function wipeRanks(){
+  for(const p of pilots){p.times=[null,null,null,null];p.dates=[null,null,null,null];delete p.legacy}
+  for(let i=0;i<4;i++){localStorage.removeItem('rn2-leader6-'+i);ghostStore[i]=null}
+  net.records={};net.ghosts={};prev=null;ghostName='';
+  storeLocal(playerKey,pilots);record=Infinity;rankBoard();if(scene==='home')loadGhost();
+}
+function applyReset(v){if(v&&v>read('resetAt',0)){saveData('resetAt',v);wipeRanks()}}
+const oldActivate=activateNet;activateNet=async function(){
+  if(net.ok)return;let ok=false;
+  try{applyReset((await net.api.get(nr('resetAt'))).val());ok=true}catch(e){console.warn(e)}
+  await oldActivate();if(ok)netListen('resetAt',applyReset);
 };
+$('resetRankBtn').onclick=async()=>{
+  let pw=prompt('Contraseña para reiniciar todos los rankings:');
+  if(pw!=='RESET'){if(pw!==null)alert('Contraseña incorrecta.');return}
+  if(net.ok){
+    try{await net.api.remove(nr('records'));await net.api.remove(nr('ghosts'));await net.api.set(nr('resetAt'),net.api.serverTimestamp())}
+    catch(e){alert('No se pudo borrar en el servidor. Publica las reglas nuevas en Firebase.');return}
+    wipeRanks();alert('Rankings reiniciados para todos.');
+  }else{wipeRanks();alert('Rankings borrados solo en este teléfono (sin conexión online).')}
+};
+
+// Sala online: abandono, desconexión y sala libre
+net.names={};
+function present(r){return liveMembers().filter(([id,m])=>r.players?.[id]&&(r.phase!=='race'||m.race===r.id||nowNet()<r.start+5000))}
+function freeRoom(id){return net.api.runTransaction(nr('room'),o=>o&&o.id===id?{...o,expires:0}:o).catch(console.warn)}
+function reap(){
+  let r=net.room;if(!net.joined||net.race||!r||!net.members?.[net.uid]||r.expires<=nowNet())return;
+  let empty=r.phase==='select'?!liveMembers().some(([id])=>id===r.host):!present(r).length;
+  if(empty)freeRoom(r.id);
+}
+const oldLobby=lobbyUI;lobbyUI=function(){for(let [id,m] of liveMembers())net.names[id]=m.name;oldLobby();reap()};
+heartbeat=async function(){
+  if(!net.joined||!player)return;let ref=nr('members/'+net.uid);
+  await net.api.onDisconnect(ref).remove();
+  if(net.joined)await net.api.set(ref,{name:player.name,at:net.api.serverTimestamp(),...(net.race?{race:net.race.id}:{})});
+};
+const oldCheck=checkStart;checkStart=function(){let before=net.race;oldCheck();if(net.race&&net.race!==before)heartbeat().catch(console.warn)};
+const oldLeave=leaveNet;leaveNet=function(){
+  let r=net.room;
+  if(net.joined&&r&&r.expires>nowNet()&&r.players?.[net.uid]){
+    let others=present(r).some(([id])=>id!==net.uid);
+    if(!others||(r.phase==='select'&&r.host===net.uid))freeRoom(r.id);
+  }
+  oldLeave();
+};
+function gone(){let r=net.race;if(!r||nowNet()<r.start+5000)return [];return Object.keys(r.players).filter(id=>id!==net.uid&&!net.remote[id])}
+updateResults=function(){
+  let d=$('netResults');if(!d||!net.race)return;
+  for(let [id,p] of Object.entries(net.remote))if(p?.name)net.names[id]=p.name;
+  let rows=Object.values(net.remote).filter(p=>p?.done>0).sort((a,b)=>a.done-b.done),out=gone();
+  d.textContent='ONLINE · '+[...rows.map((p,i)=>(i+1)+'. '+p.name+' '+fmt(p.done/1000)),...out.map(id=>(net.names[id]||'Piloto')+' abandonó')].join(' | ');
+  if(rows.length+out.length>=Object.keys(net.race.players).length&&net.room?.id===net.race.id&&net.room.expires>nowNet())freeRoom(net.race.id);
+};
+// Cerrar el juego o ir a la multitarea = desconectado
+function dropOnline(){if(!net.joined)return;if(net.race&&scene!=='result')home();else leaveNet()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)dropOnline()});
+addEventListener('pagehide',dropOnline);
 
 initNet().catch(()=>{});
 
