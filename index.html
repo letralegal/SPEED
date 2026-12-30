@@ -261,6 +261,77 @@ body{width:100vmax;height:100vmin;transform-origin:0 0;isolation:isolate}
  @media(orientation:portrait){body{transform:translateX(100dvw) rotate(90deg)}}
 }
 </style>
+<style>
+/* Botones CORRER y MODO ONLINE más pequeños */
+#start, #onlineBtn {
+  height: 7.5vmin !important;
+  font-size: 3.1vmin !important;
+  transform: skew(-8deg);
+  margin-top: 1.2vmin;
+}
+#onlineBtn {
+  background: linear-gradient(#24a8ff, #1258b8) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 0 0 .45vmin #fff4, 0 .7vmin #0c2e63 !important;
+  font-size: 2.5vmin !important;
+  margin-top: 1.4vmin;
+}
+
+/* Arreglo de la franja gris: Panel Online como modal centrado */
+#netPanel {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(12, 8, 22, 0.82);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 4vmin;
+}
+#netPanel[hidden] { display: none !important; }
+.netBox {
+  width: min(85vmax, 72vmin);
+  background: linear-gradient(155deg, #2b1630, #120d1e);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 3vmin;
+  padding: 3.5vmin;
+  text-align: center;
+  box-shadow: 0 2vmin 6vmin #000a;
+}
+.netBox small { color: var(--y); letter-spacing: .2em; font-size: 2vmin; }
+.netBox h2 { margin: 1vmin 0; font-size: 4.5vmin; }
+#netStatus { color: #9feaff; font-size: 2.4vmin; margin: 1.5vmin 0; min-height: 3vmin; }
+#netBody { display: flex; flex-direction: column; gap: 1.5vmin; margin: 2vmin 0; }
+#netBody input {
+  width: 100%; padding: 1.8vmin; font-size: 2.8vmin;
+  border-radius: 1.2vmin; border: 1px solid var(--y);
+  background: #0e0b16; color: #fff; text-align: center;
+}
+#netBody button, #netClose {
+  width: 100%; padding: 1.8vmin; font-size: 2.8vmin;
+  border-radius: 1.5vmin; background: #9e223b;
+}
+#netClose { background: #30283d; margin-top: 1vmin; }
+.netPerson {
+  padding: 1.2vmin 2vmin; background: #ffffff14;
+  border-radius: 1vmin; font-size: 2.6vmin;
+}
+#netHud {
+  position: fixed;
+  top: max(12vmin, 14vh);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  background: #101733dd;
+  border: 1px solid var(--y);
+  color: var(--y);
+  padding: .8vmin 2.4vmin;
+  border-radius: 2vmin;
+  font-size: 2.4vmin;
+  pointer-events: none;
+}
+#netHud[hidden] { display: none !important; }
+</style>
 <section id=loader7 hidden>
 <h1><i>///</i>RALLY</h1>
 <small>PREPARANDO LA MÚSICA</small>
@@ -2545,7 +2616,7 @@ async function syncGhost(p,raw,i){if(!net.ok||!raw?.path?.length)return;let payl
 const oldStore=storeLocal;storeLocal=function(key,value){oldStore(key,value);if(key===playerKey&&net.ok)for(const p of value)syncPilot(p).catch(console.warn)};
 const oldLoad=loadGhost;loadGhost=function(){let g=net.ghosts?.[track],leader=sorted()[0];if(net.ok&&g&&leader&&g.ms===leader.times[track]){try{let path=JSON.parse(g.path);if(path.length>1){if(ghostCar){gl.deleteBuffer(ghostCar.buf);ghostCar=null}ghostModel=clamp(g.model||0,0,fleet.length-1);let selected=model;model=ghostModel;ghostCar=makeCar(true);model=selected;ghostName=g.name;prev=path.map(([t,s,x,h,v,r,b,y=0,p=0])=>[t/1000,s/100,x/100,h/1000,v/10,r/1000,b,y/100,p/1000]);$('ghostTag').textContent=ghostName;return}}catch(e){console.warn(e)}}oldLoad()};
 async function activateNet(){if(net.ok)return;net.ok=true;onlineBtn.textContent='MODO ONLINE · CONECTADO';netListen('records',v=>{net.records=v||{};if(scene==='home'){rankBoard();record=(sorted()[0].times[track]??Infinity)/1000}});netListen('ghosts',v=>net.ghosts=v||{});for(const p of pilots){syncPilot(p).catch(console.warn);for(let i=0;i<4;i++){let g=read('leader6-'+i,null);if(g?.id===p.id)syncGhost(p,g,i).catch(console.warn)}}}
-async function initNet(){if(net.uid)return;const base='https://www.gstatic.com/firebasejs/13.5.1/';let [a,b,c]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-database.js')]);let app=a.initializeApp({apiKey:'AIzaSyDu0-4DLUCRUbrDBB5o7MFdR5dtGVKd9f8',authDomain:'rally-online.firebaseapp.com',projectId:'rally-online',databaseURL:'https://rally-online-default-rtdb.firebaseio.com',appId:'1:694881807249:web:30037bbc9162f4465dc830'});net.api=c;net.db=c.getDatabase(app);let auth=b.getAuth(app);await auth.authStateReady();let u=auth.currentUser||(await b.signInAnonymously(auth)).user;net.uid=u.uid;netListen('.info/serverTimeOffset',v=>net.offset=v||0);let access=await c.get(nr('authorizedUsers/'+net.uid));if(access.exists())await activateNet()}
+async function initNet(){if(net.uid)return;const base='https://www.gstatic.com/firebasejs/11.6.0/';let [a,b,c]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-database.js')]);let app=a.initializeApp({apiKey:'AIzaSyDu0-4DLUCRUbrDBB5o7MFdR5dtGVKd9f8',authDomain:'rally-online.firebaseapp.com',projectId:'rally-online',databaseURL:'https://rally-online-default-rtdb.firebaseio.com',appId:'1:694881807249:web:30037bbc9162f4465dc830'});net.api=c;net.db=c.getDatabase(app);let auth=b.getAuth(app);await auth.authStateReady();let u=auth.currentUser||(await b.signInAnonymously(auth)).user;net.uid=u.uid;netListen('.info/serverTimeOffset',v=>net.offset=v||0);let access=await c.get(nr('authorizedUsers/'+net.uid));if(access.exists())await activateNet()}
 function accessUI(){ $('netTitle').textContent='ACCESO PRIVADO';$('netBody').replaceChildren();let input=document.createElement('input');input.type='password';input.inputMode='numeric';input.placeholder='Código de acceso';input.maxLength=32;$('netBody').append(input);netButton('ENTRAR',async()=>{if(net.busy)return;net.busy=true;try{await net.api.set(nr('authorizedUsers/'+net.uid),input.value.trim());await activateNet();await joinNet()}catch(e){netText('Código incorrecto o acceso no disponible.');}finally{net.busy=false}})}
 async function openNet(){if(!player){showPeople();return}netPanel.hidden=false; $('netBody').replaceChildren();netText('Conectando…');try{await initNet();if(net.ok)await joinNet();else{netText('Introduce el código de acceso.');accessUI()}}catch(e){netText('No se pudo conectar: '+e.message)}}
 onlineBtn.onclick=openNet;
