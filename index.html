@@ -332,6 +332,117 @@ body{width:100vmax;height:100vmin;transform-origin:0 0;isolation:isolate}
 }
 #netHud[hidden] { display: none !important; }
 </style>
+<style>
+/* === ARREGLO COMPLETO: FRANJA SUPERIOR, APAISADO FIJO Y BOTONES COMPACTOS === */
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  overflow: hidden !important;
+  position: fixed !important;
+  inset: 0 !important;
+  background: #100915 !important;
+  transform: none !important;
+}
+
+/* Apaisado fijo: si el teléfono está en vertical, se rota el juego completo y queda fijo */
+@media (orientation: portrait) {
+  html {
+    width: 100vh !important;
+    width: 100dvh !important;
+    height: 100vw !important;
+    height: 100dvw !important;
+    overflow: hidden !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 100vw !important;
+    left: 100dvw !important;
+    transform: rotate(90deg) !important;
+    transform-origin: top left !important;
+  }
+  body {
+    width: 100% !important;
+    height: 100% !important;
+    transform: none !important;
+    position: relative !important;
+  }
+}
+
+#world, #home, #hud, #atmos, #veil, #picker {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Título y Panel sin superposición */
+#title {
+  top: 4vmin !important;
+  font-size: min(7.5vmax, 11vmin) !important;
+}
+#panel {
+  bottom: 4vmin !important;
+  width: 40vmax !important;
+}
+#detail {
+  height: 12vmin !important;
+  padding: 1.4vmin 2vmin !important;
+}
+#choices {
+  margin: 1.4vmin 0 1.8vmin !important;
+}
+#choices button {
+  height: 12vmin !important;
+}
+
+/* Botones CORRER y MODO ONLINE lado a lado, compactos */
+.goRow {
+  display: flex;
+  gap: 1.6vmin;
+  width: 100%;
+  margin-bottom: 0;
+}
+#start, #onlineBtn {
+  flex: 1;
+  width: auto !important;
+  height: 8.2vmin !important;
+  font-size: 3vmin !important;
+  transform: skew(-8deg);
+  margin-top: 0 !important;
+  padding: 0 1.5vmin !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#onlineBtn {
+  background: linear-gradient(#24a8ff, #1258b8) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 0 0 .4vmin #fff4, 0 .7vmin #0c2e63 !important;
+  font-size: 2.3vmin !important;
+}
+#home .row {
+  margin-top: 1.8vmin !important;
+}
+.row button, #back, #reset {
+  height: 7.4vmin !important;
+  font-size: 2.7vmin !important;
+}
+
+/* Modal de MODO ONLINE */
+#netPanel {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 999 !important;
+  background: rgba(10, 6, 18, 0.88) !important;
+  backdrop-filter: blur(8px);
+  display: grid !important;
+  place-items: center !important;
+  padding: 3vmin;
+}
+#netPanel[hidden] { display: none !important; }
+</style>
 <section id=loader7 hidden>
 <h1><i>///</i>RALLY</h1>
 <small>PREPARANDO LA MÚSICA</small>
@@ -2599,7 +2710,7 @@ function loop(now){if((canvas.clientWidth&&abs(canvas.clientWidth-viewW)>1)||(ca
 requestAnimationFrame(loop)
 // Rally online: Firebase Spark, no Analytics or paid services.
 const net={ok:false,uid:null,api:null,db:null,offset:0,records:{},ghosts:{},members:{},room:null,remote:{},race:null,joined:false,meshes:new Map(),unsubs:[],busy:false};
-const onlineBtn=document.createElement('button');onlineBtn.id='onlineBtn';onlineBtn.className='go';onlineBtn.textContent='MODO ONLINE';$('start').after(onlineBtn);
+const goRow=document.createElement('div');goRow.className='goRow';const _st=$('start');_st.before(goRow);goRow.append(_st);const onlineBtn=document.createElement('button');onlineBtn.id='onlineBtn';onlineBtn.className='go';onlineBtn.textContent='MODO ONLINE';goRow.append(onlineBtn);
 const netPanel=document.createElement('section');netPanel.id='netPanel';netPanel.hidden=true;netPanel.innerHTML='<div class="netBox"><small>/// RALLY · ONLINE</small><h2 id="netTitle">CONEXIÓN</h2><div id="netStatus"></div><div id="netBody"></div><button id="netClose">VOLVER</button></div>';document.body.append(netPanel);
 const netHud=document.createElement('div');netHud.id='netHud';netHud.hidden=true;$('hud').append(netHud);
 function netText(msg){$('netStatus').textContent=msg}
@@ -2636,6 +2747,16 @@ function updateResults(){let d=$('netResults');if(!d||!net.race)return;let rows=
 function drawRemote(){if(!net.race)return;let actual=cut;for(let [id,p] of Object.entries(net.remote)){if(id===net.uid||!p?.f||nowNet()-p.at>4000||abs(p.f[1]-s)>170)continue;let f=p.f,cache=net.meshes.get(id),signature=JSON.stringify([p.model,p.colors]);if(!cache||cache.signature!==signature){if(cache)gl.deleteBuffer(cache.mesh.buf);let m=model,c=colors;model=clamp(p.model||0,0,fleet.length-1);colors=Array.isArray(p.colors)?p.colors:c;cache={mesh:makeCar(true),signature,model,frame:f.slice()};model=m;colors=c;net.meshes.set(id,cache)}cache.frame=cache.frame.map((v,i)=>i===6?f[i]:mix(v,f[i],.25));let a=cache.frame;cut=a[6]>.5;gl.uniform1f(U('longScale'),fleet[cache.model][3]);uni('origin',...point(a[1],a[2],.049+a[7]));uni('angle',dir(a[1])+a[3],a[7]>0?a[8]:slope(a[1])*cos(a[3]),a[5]);gl.uniform1f(U('vehicle'),1);draw(cache.mesh)}cut=actual}
 setInterval(()=>{if(net.joined){heartbeat().catch(console.warn);lobbyUI()}},10000);
 setInterval(()=>{if(net.race&&scene==='race'&&!paused){sendPosition();let ahead=Object.entries(net.remote).filter(([id,p])=>id!==net.uid&&p?.f&&(p.done||p.f[1]>s)).length;netHud.textContent='ONLINE · PUESTO '+(ahead+1)+'/'+Object.keys(net.race.players).length}else if(net.race&&scene==='result')updateResults()},125);
+
+function tryLockLandscape() {
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock('landscape').catch(()=>{});
+    }
+  } catch (e) {}
+}
+document.addEventListener('pointerdown', tryLockLandscape, { once: true });
+
 initNet().catch(()=>{});
 
 </script></html>
