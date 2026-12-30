@@ -676,7 +676,7 @@ body{
 #hud.staged #ghostTag,#hud.staged #delta,#hud.staged #netHud{display:none!important}
 </style>
 <div id=lights11 hidden><i></i><i></i><i></i><strong id=count11></strong></div>
-<div id=speed><svg viewBox="0 0 320 212" xmlns="http://www.w3.org/2000/svg">
+<div id=speed><svg preserveAspectRatio="none" viewBox="0 0 320 212" xmlns="http://www.w3.org/2000/svg">
 <defs><linearGradient id=carbon11 x2="0" y2="1"><stop stop-color="#302836"/><stop offset="1" stop-color="#0b0c19"/></linearGradient><linearGradient id=rim11 x2="0" y2="1"><stop stop-color="#ffedb6"/><stop offset=".55" stop-color="#92776d"/><stop offset="1" stop-color="#ffd260"/></linearGradient></defs>
 <path d="M6 160a154 154 0 0 1 308 0v25q0 22-22 22H28Q6 207 6 185Z" stroke="url(#rim11)" stroke-width="5" fill="url(#carbon11)" fill-opacity=".96"/>
 <path d="M23 160a137 137 0 0 1 274 0" fill="none" stroke="#565565" stroke-width="13" pathLength="80" stroke-dasharray="1.65 .35"/>
@@ -690,7 +690,44 @@ body{
 <rect x="27" y="149" width="50" height="48" rx="11" fill="#ffca47" id="shift11"/><text id="gear" x="50" y="188">1</text>
 <text id="rpm11" x="185" y="193" font-size="21" fill="#a3e9ff">900 RPM</text></g></svg></div>
 <div id=note>ACELERA PARA SALIR</div></div>
-<div id=veil hidden><div id=sparks></div><small id=eyebrow>RALLY</small><h1 id=heading>PAUSA</h1><div id=info></div><button id=resume>Continuar</button><button id=reset>Comenzar de nuevo</button><button id=back>Menú principal</button><small id=help>← → GIRAR　 ↑ ACELERAR　 ↓ FRENAR　 ESPACIO · FRENO DE MANO　 N · NITRO　 P PAUSA</small></div>
+<style>
+#hud{--edge12:max(4vmin,env(safe-area-inset-left,0px))}
+@media(orientation:portrait){#hud{--edge12:max(4vmin,calc(env(safe-area-inset-top,0px) + 1vmin),calc(var(--race-gap,0px) + 3vmin))}}
+#hud #speed,#hud #nitro,#hud #turn,#hud #weather,#hud #cue,#hud #stats{left:var(--edge12)!important;margin-left:0}
+#hud #nitro{width:37.85vmin;padding-inline:2.6vmin}
+#hud #speed{width:37.85vmin}
+#veil:not(.result){grid-template-columns:min(77vmin,76vmax);gap:2.3vmin;align-content:center;background:radial-gradient(ellipse at 50% 54%,#301426c9,#0e0918e6)}
+#veil:not(.result) #heading{letter-spacing:-.04em;line-height:1.1;font-size:9.6vmin;text-shadow:0 .55vmin #811635}
+#veil #eyebrow{font:900 2.15vmin Arial;letter-spacing:.19em;color:#ffe4af}
+#veil #help{font:700 1.85vmin/1.65 Arial;letter-spacing:.04em;color:#d2cad6}
+@media(pointer:coarse){#veil #help{display:none}}
+#veil:not(.result) #info{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1.4vmin;font:italic 900 3.4vmin Arial;margin-bottom:1.4vmin}
+#veil #info button{border:1px solid #99deff63;border-radius:2vmin;letter-spacing:.015em;font:800 2.1vmin Arial!important}
+#veil :is(#resume,#back,#reset){
+ --face12:linear-gradient(165deg,#b52b47,#80122c 68%,#68142a);
+ --line12:#f27a83;--depth12:#460e22;
+ position:relative;display:flex;justify-content:center;align-items:center;
+ width:100%;height:10.3vmin!important;font-size:3.1vmin!important;min-width:0;transform:none;border-radius:1.9vmin;
+ background:var(--face12);color:#fff6e9;border:.32vmin solid var(--line12);
+ box-shadow:inset 0 .32vmin #ffffff25,0 .7vmin var(--depth12),0 1.25vmin 2vmin #05040b66;
+ padding:0 8vmin;font:italic 1000 3.1vmin/1 Arial;letter-spacing:.01em;
+ text-shadow:none;transition:filter .14s,box-shadow .14s;cursor:pointer
+}
+#veil #resume{--face12:linear-gradient(165deg,#ffe69b,#ffca46 65%,#ffa82a);--line12:#fff0aa;--depth12:#b65913;color:#301627;height:11.5vmin!important;font-size:3.65vmin!important}
+#veil #back{--face12:linear-gradient(160deg,#393348,#221d32 70%);--line12:#86778c;--depth12:#120d20}
+#veil :is(#resume,#back,#reset)::before{content:"";position:absolute;left:2.6vmin;width:4.3vmin;height:4.3vmin;background:currentColor;mask:var(--glyph12) center/contain no-repeat;-webkit-mask:var(--glyph12) center/contain no-repeat}
+#veil :is(#resume,#back,#reset)::after{content:"";position:absolute;right:2.8vmin;width:2.6vmin;height:3.7vmin;transform:skew(-22deg);background:repeating-linear-gradient(90deg,currentColor 0 .5vmin,transparent .5vmin 1vmin);opacity:.34}
+#veil :is(#resume,#back,#reset):focus-visible{outline:.5vmin solid #ffe594;outline-offset:.7vmin}
+@media(hover:hover){#veil :is(#resume,#back,#reset):hover{filter:brightness(1.14)}}
+#veil :is(#resume,#back,#reset):active{filter:brightness(.89);box-shadow:inset 0 .55vmin #13051255,0 .2vmin var(--depth12);top:.42vmin}
+#veil.result{gap:2.15vmin;padding-left:max(5vmax,var(--race-gap,0px),env(safe-area-inset-left));grid-template-columns:min(42vmax,84vmin)}
+#veil.result :is(#resume,#back){height:9.6vmin!important;font-size:3.15vmin!important}
+#veil.result #info{max-height:39vmin;overflow:auto;touch-action:pan-y}
+#veil.result #heading{line-height:1.1}
+#resume{--glyph12:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3L21 12L6 21Z'/%3E%3C/svg%3E")}
+#reset,.result #resume{--glyph12:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 3V11H11L8 8A6 6 0 1 1 6 14H2.5A9.6 9.6 0 1 0 5.5 5.5Z'/%3E%3C/svg%3E")}
+#back{--glyph12:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1 11L12 2L23 11L21 13L20 12V22H14V15H10V22H4V12L3 13Z'/%3E%3C/svg%3E")}
+</style><div id=veil hidden><div id=sparks></div><small id=eyebrow>RALLY</small><h1 id=heading>PAUSA</h1><div id=info></div><button id=resume>Continuar</button><button id=reset>Comenzar de nuevo</button><button id=back>Menú principal</button><small id=help>← → GIRAR　 ↑ ACELERAR　 ↓ FRENAR　 ESPACIO · FRENO DE MANO　 N · NITRO　 P PAUSA</small></div>
 <script>
 const mobileGPU=/Android|HarmonyOS|HUAWEI|HONOR|OpenHarmony/i.test(navigator.userAgent)||
  (navigator.maxTouchPoints>0&&/Linux/i.test(navigator.platform)&&!/iPad|iPhone|iPod/i.test(navigator.userAgent))
@@ -735,7 +772,7 @@ function mixMusic(){
  source7=musicCtx.createBufferSource();source7.buffer=songs[index];source7.loop=true
  source7.connect(musicBus);source7.start();playing=index
  }
- let level=musicOff||document.hidden?0:index===0?.19:paused?.09:.18
+ let level=musicOff||document.hidden?0:index===0?.19:paused?.09:.22
  musicBus.gain.cancelScheduledValues(now);musicBus.gain.setTargetAtTime(level,now,.045)
 }
 function unlockMusic(){
@@ -746,8 +783,8 @@ function unlockMusic(){
 function quietMusic(seconds){
  if(!ready7||musicOff||!musicBus||playing!==1||!unlocked||document.hidden)return
  let now=musicCtx.currentTime
- musicBus.gain.cancelScheduledValues(now);musicBus.gain.setTargetAtTime(.135,now,.025)
- musicBus.gain.setTargetAtTime(.18,now+seconds,.14)
+ musicBus.gain.cancelScheduledValues(now);musicBus.gain.setTargetAtTime(.165,now,.025)
+ musicBus.gain.setTargetAtTime(.22,now+seconds,.14)
 }
 async function preload7(force=false){
  if(location.protocol==='file:'&&!force){$('loader7').hidden=true;return}
@@ -836,7 +873,7 @@ shader(gl.VERTEX_SHADER,`
 attribute vec3 p,c;
 uniform vec4 packing;
 uniform vec3 eye,rot,origin,angle;
-uniform float aspect,wheel,lens,longScale,holdFront11;
+uniform float aspect,wheel,lens,longScale,holdFront11,axle12,garage12;
 varying vec3 col,local,wp,model;uniform float showroom,vehicle,theme;
 varying float dist;
 vec2 turn(vec2 v,float a){return mat2(cos(a),-sin(a),sin(a),cos(a))*v;}
@@ -844,9 +881,10 @@ void main(){
  vec3 w=p;
  if(packing.w>.5)w=p*vec3(.0078125,.00390625,.0078125)+packing.xyz;
  if(theme>=4. && vehicle<.5 && distance(packing.w>.5?c/16384.:c,vec3(2.,1.,3.)/255.)<.001)w+=eye-vec3(210.,0.,0.);
- if(vehicle==1. && abs(p.x)>1.125 && length(vec2(p.y-.447,abs(p.z)-1.435*longScale))<.404){
- vec2 center=vec2(.447,sign(p.z)*1.435*longScale);
- w.yz=center+turn(p.yz-center,p.z>0.&&holdFront11>.5?0.:wheel);
+ if(vehicle>=1. && c.r< -1.5){
+ vec2 center=vec2(axle12,(p.z>0.?1.44:-1.43)*longScale);
+ vec2 radial=(p.yz-center)/vec2(1.,longScale);
+ w.yz=center+turn(radial,p.z>0.&&holdFront11>.5?0.:wheel)*vec2(1.,longScale);
  }
  if(vehicle>.0){
  w.xy=turn(w.xy,angle.z);
@@ -854,12 +892,13 @@ void main(){
  }
  vec3 v=w-eye;v.xz=turn(v.xz,-rot.x);local=v;v.yz=turn(v.yz,rot.y);
  gl_Position=vec4(v.x*lens/aspect,v.y*lens,1.00024*v.z-.4,v.z);
- model=p;wp=w;gl_Position.x+=showroom*(aspect<1.?.0:.425)*v.z;if(showroom==1.)gl_Position.y+=.19*v.z;gl_Position.y+=showroom*(aspect<1.?.51:.0)*v.z;dist=v.z;col=packing.w>.5?c/16384.:c;
+ model=p;wp=w;gl_Position.x+=showroom*(aspect<1.?.0:.425+garage12*.072)*v.z;if(showroom==1.)gl_Position.y+=.19*v.z;gl_Position.y+=showroom*(aspect<1.?.51:.0)*v.z;dist=v.z;col=packing.w>.5?c/16384.:c;if(vehicle>=1.&&c.r< -1.5)col.r=-2.-c.r;
 }`)
 const derivatives=!!gl.getExtension('OES_standard_derivatives')
 shader(gl.FRAGMENT_SHADER,`${derivatives?'#extension GL_OES_standard_derivatives : enable\n#define GEOMETRY_NORMALS 1':''}
 ${mobileGPU?'#define MOBILE_RALLY 1':''}
 precision highp float;
+uniform float longScale;
 varying vec3 col,local,wp,model;uniform float showroom,vehicle,theme;
 varying float dist;
 uniform float ghost,ratio,clock,mud,weather7,nitrous;uniform sampler2D cover;
@@ -1306,7 +1345,7 @@ void main(){
  float hotspot=max(0.,1.-dot(model.xz*vec2(2.25,.79),model.xz*vec2(2.25,.79)));
  a+=vec3(.28,.27,.245)*hotspot*hotspot*max(normal.y,0.);
  }
- if(theme==0.&&vehicle==1.&&model.y<.76&&model.y>.21&&model.z<-1.42&&abs(model.x)>.38){
+ if(showroom<.5&&theme==0.&&vehicle==1.&&model.y<.76&&model.y>.21&&model.z< -1.96*longScale&&abs(model.x)>.38){
  float spray=smoothstep(.39,.64,micro.r*.49+micro.g*.46+.22*(.61-model.y)+.10*abs(model.x));
  a=mix(a,vec3(.71,.79,.86),spray*.78);
  }
@@ -1367,6 +1406,7 @@ function mesh(){
 }
 let AL
 function draw(m){
+ if(m.axleY)gl.uniform1f(U('axle12'),m.axleY)
  AL=AL||['p','c'].map(n=>gl.getAttribLocation(prog,n))
  gl.bindBuffer(gl.ARRAY_BUFFER,m.buf)
  const packed=!!m.offset
@@ -2515,6 +2555,7 @@ function jets(){
 }
 
 let car,lights
+const WHEEL_SIZE12=[1,1.04,1.15,.93,1,1.14,.95,1.08,1,1,1.07,1.05,1,1.03,.98,.9,1.18,1,.84,1.1]
 function makeCar(replica=false){
  const [,stats,sx,sz,H,rearFoot,rearTop,frontTop,frontFoot]=fleet[model]
  if(car&&!replica)for(let m of [car,lights])gl.deleteBuffer(m.buf)
@@ -2580,13 +2621,17 @@ function makeCar(replica=false){
  if([2,5,8].includes(style))box(k*1.049,.558,0,.049,.112,2.25,accent)
  if([4,6,7].includes(style))box(k*1.053,.385,0,.068,.077,2.23,accent)
  // Neumáticos, discos, radios y molduras
- const W=[1,1.04,1.15,.93,1,1.14,.95,1.08,1,1,1.07,1.05,1,1.03,.98,.9,1.18,1,.84,1.1][model]
+ const W=WHEEL_SIZE12[model]
  for(let z of [-1.43,1.44]){
- let p=(a,r,x)=>[k*x,(.447+r*cos(a))*W,z+r*sin(a)*W]
+ const flare=z<0?max(0,hips)+.016:.012
+ const spokeStart=verts.length
+ let p=(a,r,x)=>[k*(x+flare),(.447+r*cos(a))*W,z+r*sin(a)*W]
  for(let n=0,N=[5,7,5,6,10,5,6,5,5,7][style];n<N;n++){
  let a=PI*2*n/N
  for(let d of N<8?[-.11,.11]:[0])quad(p(a+d*.4-.05,.07,1.152),p(a+d*.4+.05,.07,1.152),p(a+d+.045,.32,1.142),p(a+d-.045,.32,1.142),rim,1.15)
  }
+ // Identificar radios sin añadir otro atributo al búfer.
+ for(let i=spokeStart+3;i<verts.length;i+=6)verts[i]=-2-verts[i]
  for(let i=0;i<40;i++){
  let a=PI*i/20,b=a+PI/20
  for(let [r,R,u,U,c] of [[.435,.435,.83,1.104,0x151922],[.435,.406,1.104,1.129,0x282a30],[.406,.324,1.129,1.134,0x11131c],[.324,.291,1.134,1.138,rim],[.29,0,1.132,1.132,ink],[.228,0,1.137,1.137,0x535861],[.082,0,1.15,1.15,rim]]){
@@ -2693,8 +2738,9 @@ function makeCar(replica=false){
   box(0,cy+.097,cz,.318,.007,.279,paint)
  }
 
- if(replica)return mesh()
- car=mesh();jetGeometry(sx,sz)
+ const modelMesh=mesh();modelMesh.axleY=.447*WHEEL_SIZE12[model]
+ if(replica)return modelMesh
+ car=modelMesh;jetGeometry(sx,sz)
  for(let k of [-1,1])box(sx*k*.695,.738,-2.401*sz,.443*sx,.122,.035,0xff5749)
  lights=mesh()
 }
@@ -3749,7 +3795,7 @@ function render(){
  eye=point(s,0,1.97);eye[0]-=sin(d)*len;eye[2]-=cos(d)*len;eye[1]-=slope(s)*cos(d)*len
  }
  gl.uniform1f(U('weather7'),intensity);gl.uniform1f(U('nitrous'),boosting?1:0);let center=point(s,x);uni('driver',center[0],dir(s)+heading,center[2]);gl.uniform1f(U('mud'),grime);gl.uniform1f(U('clock'),t);gl.uniform1f(U('wheel'),wheelPhase);gl.uniform1f(U('holdFront11'),red11>0?1:0)
- gl.uniform1f(U('vehicle'),0);gl.uniform1f(U('theme'),track);gl.uniform1f(U('showroom'),menu?1:film?pan:0)
+ gl.uniform1f(U('vehicle'),0);gl.uniform1f(U('theme'),track);gl.uniform1f(U('showroom'),menu?1:film?pan:0);gl.uniform1f(U('garage12'),menu&&$('home').classList.contains('garaging')?1:0)
  gl.clearColor(...[[.54,.72,.92,1],[.54,.8,.96,1],[.99,.72,.45,1],[.59,.81,.91,1]][bt])
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);uni('eye',...eye);uni('rot',d,menu?Math.atan((eye[1]-pos(s)[1]-.85)/lenMenu()):pitch11,0);uni('origin',0,0,0);uni('angle',0,0,0)
  gl.uniform1f(U('aspect'),canvas.width/canvas.height);gl.uniform1f(U('lens'),projection())
@@ -3775,7 +3821,7 @@ function render(){
  soundFrame()
 }
 let view=.57,prevTime=null
-function lenMenu(){if(viewH>viewW)return 6.67;return clamp(6.1*1.85*canvas.height/canvas.width,5.35,10.8)}
+function lenMenu(){if($('home').classList.contains('garaging'))return max(6.2,11.6*canvas.height/canvas.width+1.26);if(viewH>viewW)return 6.67;return clamp(6.1*1.85*canvas.height/canvas.width,5.35,10.8)}
 function home(){
  drag=null;resetMotion();$('home').classList.remove('garaging');
  scene='home';started=paused=false;clearInputs();s=29;x=v=vx=t=0;prev=null;prevTime=null;lap=1;view=.57;mixMusic()
