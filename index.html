@@ -38,6 +38,7 @@ h1{font-size:8vmin;margin:0;color:var(--y)}
 #rotate{display:none}
 
 </style>
+<style>.rankCar15{font-size:.78em;font-weight:500;opacity:.82}.rank>span{min-width:0}.rank>strong{flex-shrink:0}</style>
 </head><body><canvas id=world></canvas>
 <style>
 html,body{height:100%;width:100%;overscroll-behavior:none;-webkit-touch-callout:none;position:fixed;inset:0}
@@ -3248,7 +3249,7 @@ function local10(p){
   const remote=cloud9[p.cloud]
   const localId=Number(p.cloud.slice(p.cloud.lastIndexOf('_')+1))
   const mine=net.uid&&p.cloud===net.uid+'_'+localId&&Number.isSafeInteger(localId)&&!pilots.some(a=>a.id===localId)
-  p={source10:p.cloud,name:p.name,face:p.face,id:mine?localId:id9(),times:Array.from({length:6},(_,i)=>mine?remote?.times?.[i]??null:null),dates:Array.from({length:6},(_,i)=>mine?remote?.dates?.[i]??null:null)}
+  p={source10:p.cloud,name:p.name,face:p.face,id:mine?localId:id9(),times:Array.from({length:6},(_,i)=>mine?remote?.times?.[i]??null:null),dates:Array.from({length:6},(_,i)=>mine?remote?.dates?.[i]??null:null),cars:Array.from({length:6},(_,i)=>mine?remote?.cars?.[i]??null:null)}
   pilots.push(p)
  }
  return p
@@ -3341,7 +3342,9 @@ function rankBoard(){
  let scored=p.times[track]!=null
  let badge=scored&&i<3?'<b class="medal m'+(i+1)+'" title="'+['Oro','Plata','Bronce'][i]+'">'+(i+1)+'</b>':'<b>'+(scored?i+1:'–')+'</b>'
  div.innerHTML=badge+icon(p.face)+'<span></span><strong>'+(scored?fmt(p.times[track]/1000)+'<time>'+stamp7(p.dates?.[track])+'</time>':'—')+'</strong>'
- div.children[2].textContent=p.name;list.appendChild(div)
+ const label=div.children[2];label.textContent=p.name;
+ if(scored&&p.cars?.[track]){const car=document.createElement('small');car.className='rankCar15';car.textContent=' ('+p.cars[track]+')';label.appendChild(car);label.title=label.textContent}
+ list.appendChild(div)
  })
  if(player){$('tag').innerHTML=icon(player.face)+'<span></span> ▾';$('tag').children[1].textContent=player.name}
  $('leaderTitle').textContent='CLASIFICACIÓN  /  '+tracks[track][0].toUpperCase()
@@ -3375,7 +3378,7 @@ function finish(){
 
  let ms=Math.round(t*1000),old=player.times[track],best=sorted()[0].times[track],win=old==null||ms<old
  if(win){
- player.times[track]=ms;player.dates??=[];player.dates[track]=Date.now();storeLocal(playerKey,pilots)
+ player.times[track]=ms;player.cars??=[];player.cars[track]=fleet[model][0];player.dates??=[];player.dates[track]=Date.now();storeLocal(playerKey,pilots)
  if(mine(sorted()[0])&&sorted()[0].times[track]===ms)saveWinner(ms)
  }
  record=sorted()[0].times[track]/1000;scene='result';started=false
@@ -4308,24 +4311,24 @@ function netRank(){
     if(!entry||typeof entry.name!=='string')return;
     const key=entry.name.trim().toLowerCase();
     if(!byName.has(key)){
-      byName.set(key,{...entry,times:Array.from({length:6},(_,i)=>entry.times?.[i]??null),dates:Array.from({length:6},(_,i)=>entry.dates?.[i]??null)});
+      byName.set(key,{...entry,times:Array.from({length:6},(_,i)=>entry.times?.[i]??null),dates:Array.from({length:6},(_,i)=>entry.dates?.[i]??null),cars:Array.from({length:6},(_,i)=>entry.cars?.[i]??null)});
     }else{
       const cur=byName.get(key);
       for(let i=0;i<6;i++){
         const a=cur.times[i],b=entry.times?.[i];
-        if(b!=null&&(a==null||b<a)){cur.times[i]=b;cur.dates[i]=entry.dates?.[i]||cur.dates[i];}
+        if(b!=null&&(a==null||b<a)){cur.times[i]=b;cur.dates[i]=entry.dates?.[i]||cur.dates[i];cur.cars[i]=entry.cars?.[i]??null;}else if(b!=null&&b===a&&!cur.cars[i]){cur.cars[i]=entry.cars?.[i]??null;}
       }
     }
   };
   for(const p of pilots)mergeEntry(p);
   for(const [id,r] of Object.entries(net.records||{})){
     if(!r||typeof r.name!=='string')continue;
-    mergeEntry({id,name:r.name,face:clamp(Number(r.face)||0,0,2),times:r.times,dates:r.dates});
+    mergeEntry({id,name:r.name,face:clamp(Number(r.face)||0,0,2),times:r.times,dates:r.dates,cars:r.cars});
   }
   return Array.from(byName.values()).sort((a,b)=>(a.times[track]??Infinity)-(b.times[track]??Infinity)||String(a.id).localeCompare(String(b.id)));
 }
 const localSorted=sorted;sorted=function(){return net.ok||Object.keys(net.records).length?netRank():localSorted()};
-function syncPilot(p){if(!net.ok||!connected||!p)return Promise.resolve();const id=ownKey(p);return net.api.runTransaction(nr('records/'+id),old=>{let times={},dates={};for(let i=0;i<6;i++){let a=p.times?.[i],b=old?.times?.[i];if(a!=null||b!=null){let use=a!=null&&(b==null||a<b);times[i]=use?a:b;dates[i]=(use?p.dates?.[i]:old?.dates?.[i])||Date.now()}}return {uid:net.uid,name:p.name,face:p.face,times,dates}})}
+function syncPilot(p){if(!net.ok||!connected||!p)return Promise.resolve();const id=ownKey(p);return net.api.runTransaction(nr('records/'+id),old=>{let times={},dates={},cars={};for(let i=0;i<6;i++){let a=p.times?.[i],b=old?.times?.[i];if(a!=null||b!=null){let use=a!=null&&(b==null||a<b);times[i]=use?a:b;dates[i]=(use?p.dates?.[i]:old?.dates?.[i])||Date.now();const car=use?p.cars?.[i]:old?.cars?.[i]??(a===b?p.cars?.[i]:null);if(car)cars[i]=car}}return {uid:net.uid,name:p.name,face:p.face,times,dates,cars}})}
 function ghostPayload(p,raw){return {uid:net.uid,id:ownKey(p),name:p.name,ms:raw.ms,model:raw.model||0,path:JSON.stringify(raw.path)}}
 async function syncGhost(p,raw,i){if(!net.ok||!connected||!raw?.path?.length)return;let payload=ghostPayload(p,raw);
  while(payload.path.length>700000){
@@ -4723,7 +4726,7 @@ if(window.ResizeObserver){let ro=new ResizeObserver(fitGarage);ro.observe($('pan
 function wipeRanks(after=Infinity){
  for(const p of pilots){
   p.dates??=[]
-  for(let i=0;i<6;i++)if(!(p.dates[i]>after)){p.times[i]=null;p.dates[i]=null}
+  for(let i=0;i<6;i++)if(!(p.dates[i]>after)){p.times[i]=null;p.dates[i]=null;if(p.cars)p.cars[i]=null}
   delete p.legacy
  }
  for(let i=0;i<6;i++){
