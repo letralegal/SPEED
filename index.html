@@ -4102,6 +4102,8 @@ function mini(g){
 const epoch11=performance.now()
 let cycle11=10,night11=0,twilight11=0,lastLabel11='',finishX=0,finishSpeed=0,finishYaw=0,finishRoll=0,finishSpin=0
 function ease11(x){x=clamp(x,0,1);return x*x*(3-2*x)}
+// Solo se interpola la iluminación del garaje. El reloj conserva su fuente original.
+let garageLight14=null
 function daylight11(now){
  cycle11=((Date.now()+(window.clockOffset||0))/10000)%24
  night11=1-ease11((cycle11-5.25)/1.5)+ease11((cycle11-18.25)/1.5)
@@ -4117,7 +4119,16 @@ function render(){
  if(gl.isContextLost()||$('gpuWarning'))return
  let film=scene==='result',now=performance.now()
  daylight11(now)
- uni('cycle11',night11,twilight11,cycle11);uni('chassis11',fleet[model][2],fleet[model][3],airY)
+ const garageOpen14=scene==='home'&&$('home').classList.contains('garaging')
+ if(garageOpen14){
+  if(!garageLight14)garageLight14={start:now,night:night11,dusk:twilight11}
+  const light=garageLight14,remaining=1-ease11((now-light.start)/1400)
+  uni('cycle11',light.night*remaining,light.dusk*remaining,cycle11)
+ }else{
+  garageLight14=null
+  uni('cycle11',night11,twilight11,cycle11)
+ }
+ uni('chassis11',fleet[model][2],fleet[model][3],airY)
  let elapsed=film?max(0,(now-resultTime)*.001):0,pan=ease11(elapsed/3.65)
  let saved
  if(film){
@@ -4140,7 +4151,7 @@ function render(){
  eye=point(s,0,tab13===1&&!$('custom').hidden?1.05:2.33);eye[0]-=sin(d)*len;eye[2]-=cos(d)*len;eye[1]-=slope(s)*cos(d)*len
  }
  gl.uniform1f(U('weather7'),intensity);gl.uniform1f(U('nitrous'),boosting?1:0);let center=point(s,x);uni('driver',center[0],dir(s)+heading,center[2]);gl.uniform1f(U('mud'),grime);gl.uniform1f(U('clock'),t);gl.uniform1f(U('wheel'),wheelPhase);gl.uniform1f(U('holdFront11'),red11>0?1:0)
- gl.uniform1f(U('vehicle'),0);gl.uniform1f(U('theme'),track);gl.uniform1f(U('showroom'),menu?1:film?pan:0);gl.uniform1f(U('garage12'),menu&&$('home').classList.contains('garaging')?1:0)
+ gl.uniform1f(U('vehicle'),0);gl.uniform1f(U('theme'),track);gl.uniform1f(U('showroom'),menu?1:film?pan:0);gl.uniform1f(U('garage12'),garageOpen14?1:0)
  gl.clearColor(...[[.54,.72,.92,1],[.54,.8,.96,1],[.99,.72,.45,1],[.59,.81,.91,1]][bt])
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);uni('eye',...eye);uni('rot',d,menu?Math.atan((eye[1]-pos(s)[1]-.85)/lenMenu()):pitch11,0);uni('origin',0,0,0);uni('angle',0,0,0)
  gl.uniform1f(U('aspect'),canvas.width/canvas.height);gl.uniform1f(U('lens'),projection())
@@ -4272,7 +4283,8 @@ function loop(now){if(gl.isContextLost()||$('gpuWarning')){requestAnimationFrame
   dt=wait11(dt)
   if(!started){render();requestAnimationFrame(loop);return}
  }
- if(scene==='home'&&!drag&&now-lastMenu>48&&$('loading').hidden&&$('picker').hidden){if($('custom').hidden||tab13===0)view+=min(90,now-lastMenu)*.00029;lastMenu=now;render()}
+ const fading14=garageLight14&&(garageLight14.night||garageLight14.dusk)&&lastMenu<=garageLight14.start+1400
+ if(scene==='home'&&(!drag||fading14)&&now-lastMenu>(fading14&&!mobileGPU?24:48)&&$('loading').hidden&&$('picker').hidden){if(!drag&&($('custom').hidden||tab13===0))view+=min(90,now-lastMenu)*.00029;lastMenu=now;render()}
  if(scene==='result'&&now-resultTime<1550){let r=clamp((now-resultTime-350)/1000,0,1);$('heading').textContent=fmt(t*(1-(1-r)**3))}
  if(!paused&&started){
  
@@ -4803,4 +4815,3 @@ async function installGame(){
 }
 installGame()
 </script></body></html>
- 
