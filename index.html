@@ -4118,7 +4118,8 @@ function rewardNitro(amount,reason='drift'){
  const gain=nitroCapacity-old;if(gain>0){if(reason==='jump'){toast18('SALTO',gain)}else{driftGain18+=gain;if(t-driftLast18>.6&&(driftGain18>=.18||nitroCapacity>=7)){toast18('DERRAPE',driftGain18);driftGain18=0;driftLast18=t}}if(old<5&&plusTurbo()){toast18('PLUS-TURBO DESBLOQUEADO',reason==='jump'?gain:driftGain18);driftGain18=0;driftLast18=t}}
 }
 function updateNitro(dt){
- boosting=reverse===0&&!wall&&!!keys.nitro&&nitroLeft>1e-8&&!keys.brake&&!keys.hand
+ boosting=!!keys.nitro&&nitroLeft>1e-8;
+ if(boosting){reverse=0;brakeWait=0}
  if(boosting){
  if(nitroClock<=0)nitroClock=10
  nitroLeft=max(0,nitroLeft-dt)
@@ -4416,8 +4417,8 @@ function step(dt){
  updateNitro(dt)
  assist=mix(assist,boosting?1:0,min(1,dt*(boosting?12:3)))
  let [,acc,traction,stopping,agility]=fleet[model][1];acc-=3;traction-=3;stopping-=3;agility-=3
- let turn=Number(!!keys.right)-Number(!!keys.left),gas=(keys.gas||boosting)&&!keys.brake?1:0
- hand=mix(hand,keys.hand?1:0,min(1,dt*(keys.hand?17:6)))
+ let turn=Number(!!keys.right)-Number(!!keys.left),gas=(boosting||(keys.gas&&!keys.brake))?1:0
+ hand=mix(hand,keys.hand&&!boosting?1:0,min(1,dt*(boosting?24:keys.hand?17:6)))
  steering=mix(steering,turn,min(1,dt*(turn?14:19)))
  let grip=0,resist=0,drive=0,pull=0,front=0,rear=0,worst=Infinity
  wet=loose=ground=0
@@ -4437,11 +4438,12 @@ function step(dt){
  }
  if(bt===1&&storm&&dirt10(s)&&!cut&&!ground&&!airY){wet=.37*intensity;grime=min(1,grime+dt*v*.005*intensity)}
  grime=clamp(grime+dt*(ground===2?1.9:ground===1?-1.3:loose*.13),0,1)
- const grade=slope(s),br=keys.brake?1:0
+ const grade=slope(s),br=keys.brake&&!boosting?1:0
  let prior=pos(s)[1],top=ceiling()*(bt===3?1-.03*intensity:1),cap=top*(boosting?(plusTurbo()?1.40:1.25):1)
  let thrust=(12.8-.101*v)*(1+.064*(acc-7))+2.46*(v/top)**3
  let force=gas*(thrust+(boosting?(plusTurbo()?23:17):0))*drive*(shift>0?.44:1)*(1-.68*hand)-(.65+.00255*v*v+resist*v*1.52)-br*17.8*(1+.074*(stopping-7))*Math.sqrt(grip)-hand*(6.3+v*.108)-9.81*sin(grade)-abs(sin(heading-travel))*7.8
  if(gas&&!br&&hand<.1&&v<3)force=max(force,3.2)
+ if(boosting&&!airY&&v<12)force=max(force,plusTurbo()?16:12)
  if(airY>0)force=-.00255*v*v
  if(!airY&&br&&v<.24&&!keys.hand){
  v=0;brakeWait+=dt
@@ -4470,7 +4472,7 @@ function step(dt){
  if(turn===-wall||reverse>0||wall*x<barrier(s,wall).width-2.12)wall=0
  else{
  if(travel*wall>0)travel*=Math.exp(-dt*5)
- if(barrier(s,wall).name!=="TALUD")v-=max(0,v-6)*dt*2.4
+ if(barrier(s,wall).name!=="TALUD")v-=max(0,v-6)*dt*(boosting?.65:2.4)
  pace=v*(t<slowEnd?.5:1)
  }
  }
