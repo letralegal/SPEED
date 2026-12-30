@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="es"><head><meta charset=utf-8><meta name=viewport content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Rally"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#190e18"><title>Rally</title>
+<!DOCTYPE html><html lang="es"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Rally"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#190e18"><title>Rally</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow:hidden;background:#14203b;color:white;font:900 italic 2.4vmin Arial,sans-serif;--y:#ffcf48;--d:#181c33}
@@ -38,7 +38,7 @@ h1{font-size:8vmin;margin:0;color:var(--y)}
 #rotate{display:none}
 
 </style>
-</head><body><canvas id=world></canvas>
+<canvas id=world></canvas>
 <style>
 html,body{height:100%;width:100%;overscroll-behavior:none;-webkit-touch-callout:none;position:fixed;inset:0}
 #home{position:absolute;inset:0;background:linear-gradient(90deg,#100915f5 0%,#260e1ee6 27%,#260d1a88 45%,transparent 67%),linear-gradient(0deg,#10081880,transparent 34%)}
@@ -347,15 +347,12 @@ html, body {
   transform: none !important;
 }
 
-html{position:static!important;transform:none!important;width:100%!important;height:100%!important;overflow:hidden!important}
-body{position:fixed!important;inset:auto!important;left:0!important;bottom:0!important;
- width:var(--race-w,100vmax)!important;height:var(--race-h,100vmin)!important;
- transform-origin:bottom left!important;transform:translateZ(0)!important;background:transparent!important}
+html{position:absolute!important;transform:none!important;width:100%!important;height:100%!important}
+body{position:absolute!important;inset:auto!important;top:0!important;left:0!important;width:100vw!important;width:100dvw!important;height:100vh!important;height:100dvh!important;transform-origin:0 0!important;transform:translateZ(0)!important}
 @media(orientation:portrait){
- body{transform:rotate(90deg) translateX(-100%)!important}
- #turn,#nitro,#cue,#stats{left:max(4vmin,calc(env(safe-area-inset-top,0px) + 1vmin),calc(var(--race-gap,0px) + 3vmin))!important}
- #actions,#drive,#map{right:max(4vmin,calc(env(safe-area-inset-bottom,0px) + 1vmin))!important}
- #home #panel,#home #title{left:max(6vmax,calc(var(--race-gap,0px) + 2vmin),calc(env(safe-area-inset-top,0px) + 2vmin))!important}
+ body{width:100vh!important;width:100dvh!important;height:100vw!important;height:100dvw!important;transform:translateX(100vw) rotate(90deg)!important;transform:translateX(100dvw) rotate(90deg)!important}
+ #turn,#nitro,#cue,#stats{left:max(4vmin,calc(env(safe-area-inset-top) + 1vmin))!important}
+ #actions,#drive,#map{right:max(4vmin,calc(env(safe-area-inset-bottom) + 1vmin))!important}
 }
 #world, #home, #hud, #atmos, #veil, #picker {
   position: fixed !important;
@@ -2916,24 +2913,7 @@ function suspension(dt,prior,oldGrade){
  }
  }
 }
-function sizeRally(){
- const w=innerWidth,h=innerHeight,portrait=w<h
- let long=Math.max(w,h),short=Math.min(w,h),gap=0
- const installed=navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches
- if(installed&&/iPhone|iPod/.test(navigator.userAgent)){
-   const full=Math.max(screen.height,screen.width),cross=Math.min(screen.height,screen.width)
-   const lost=full-long
-   if(portrait&&Math.abs(short-cross)<3&&lost>=16&&lost<=90){
-     gap=lost;long=full
-   }
- }
- const css=document.body.style
- for(const [key,val] of [['--race-w',long],['--race-h',short],['--race-gap',gap]]){
-   if(css.getPropertyValue(key)!==val+'px')css.setProperty(key,val+'px')
- }
-}
 function resize(){
- sizeRally()
  
  viewW=canvas.clientWidth||max(innerWidth,innerHeight);viewH=canvas.clientHeight||min(innerWidth,innerHeight)
  if(!viewW||!viewH)return
@@ -2958,11 +2938,6 @@ function layoutWatch(){
  window.visualViewport?.addEventListener('resize',resizeQueue)
  window.screen.orientation?.addEventListener?.('change',resizeQueue)
  window.addEventListener('pageshow',resizeQueue)
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)resizeQueue()})
- window.addEventListener('focus',resizeQueue)
- $('start').addEventListener('click',resizeQueue)
- $('pause').addEventListener('click',resizeQueue)
- $('resume').addEventListener('click',resizeQueue)
  if(window.ResizeObserver)new ResizeObserver(resizeQueue).observe(canvas)
  for(let ev of ['gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{capture:true,passive:false})
  document.addEventListener('touchmove',e=>{if(e.touches.length>=2&&e.cancelable)e.preventDefault()},{passive:false,capture:true})
@@ -3250,7 +3225,7 @@ function palette(i){
 ;['bodywork','stripe','rims'].forEach((id,i)=>$(id).onclick=()=>palette(i))
 $('save').onclick=()=>{player.model=model;player.colors=colors.slice();(player.paints=player.paints||{})[model]=colors.slice();storeLocal(playerKey,pilots);home()}
 let drag=null
-function menuX(e){let r=canvas.getBoundingClientRect();return innerWidth<innerHeight?e.clientY-r.top:e.clientX-r.left}
+function menuX(e){return innerWidth<innerHeight?e.clientY:e.clientX}
 document.addEventListener('pointerdown',e=>{if(scene==='home'&&$('picker').hidden&&menuX(e)>viewW*.52&&!e.target.closest('button,#board,input'))drag=[menuX(e),view]})
 document.addEventListener('pointermove',e=>{if(drag&&scene==='home'){view=drag[1]+(drag[0]-menuX(e))*6/viewW;render()}})
 document.addEventListener('pointerup',()=>drag=null)
@@ -3528,4 +3503,4 @@ addEventListener('pagehide',dropOnline);
 
 initNet().catch(()=>{});
 
-</script></body></html>
+</script></html>
