@@ -498,7 +498,10 @@ body{
 #home.garaging #modelLine{margin:.6vmin 0}
 </style>
 <style>
-#topbar{gap:1.2vmin}
+#topbar{gap:1.2vmin;top:max(2vmin,env(safe-area-inset-top))}
+@media (orientation:portrait){
+ #topbar{top:max(2vmin,env(safe-area-inset-right,0px),calc(env(safe-area-inset-top,0px) - 6vmin))}
+}
 #topbar #garage,#topbar #profiles{color:#fff;background:linear-gradient(#ae213b,#640d26);border:1px solid #fff4;border-radius:1.2vmin;padding:0 2vmin;font:900 2.5vmin Arial}
 #home.garaging #topbar #garage{display:none}
 #topbar #tag{max-width:22vmax}
