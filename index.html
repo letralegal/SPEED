@@ -1101,7 +1101,7 @@ void main(){
  float contact=1.-smoothstep(-.16,.56+.21*chassis11.z,max(delta.x,delta.y));
  a*=1.-.77*contact/(1.+chassis11.z);
  float beam=1.-smoothstep(.12,.95,abs(side-.7)/max(.2,.46+.22*along));
- a+=vec3(.62,.68,.74)*beam*night*smoothstep(2.,4.,along)*(1.-smoothstep(14.,48.,along))*(.54+a);
+ a+=vec3(.32,.38,.44)*beam*night*smoothstep(2.,4.,along)*(1.-smoothstep(14.,48.,along))*(.54+a);
  if(theme==0.)a=mix(a,vec3(.78,.87,.96),weather7*.12);
  #else
  if((matID(vec3(229,235,243))||matID(vec3(255,219,137)))&&abs(normal.y)>.72){
@@ -1279,15 +1279,37 @@ void main(){
  float coneWidth=.48+headDist*.19;
  float coneSide=abs(abs(castSide)-.69);
  float beam=exp(-coneSide*coneSide/(coneWidth*coneWidth))*smoothstep(2.,4.2,along)*(1.-smoothstep(15.,48.,along));
- a+=vec3(.71,.733,.7)*beam*lamps*(.52+a)*(.6+.4*nearRoad);
+ a+=vec3(.36,.40,.43)*beam*lamps*(.52+a)*(.6+.4*nearRoad);
  vec2 tail=vec2(abs(castSide)-.7,along+2.81);
  a+=vec3(.44,.018,.008)*lamps*exp(-1.62*dot(tail,tail));
- if(col.r>.89&&col.g>.5&&col.b<.4)a+=lamps*col*.29;
+ 
  if(nitrous>.5&&dist<13.){
  vec2 lightSpot=vec2(abs(castSide)-.80,along+2.94);
  a+=vec3(.012,.34,1.)*exp(-dot(lightSpot,lightSpot)*1.9)*(.58+.12*sin(clock*53.));
  }
  #endif
+ // V16: twin headlamp beam and dedicated retroreflective materials.
+ vec2 rel16=wp.xz-driver.xz;
+ vec2 f16=vec2(sin(driver.y),cos(driver.y));
+ float z16=dot(rel16,f16)-2.0*chassis11.y;
+ float x16=abs(dot(rel16,vec2(f16.y,-f16.x)));
+ float width16=.42+max(z16,0.)*.205;
+ float lateral16=abs(x16-.72*chassis11.x)/width16;
+ float cone16=(1.-smoothstep(.55,1.35,lateral16))*smoothstep(0.,2.8,z16);
+ float reach16=1.-smoothstep(32.,92.,z16);
+ float fall16=1./(1.+max(z16,0.)*.023);
+ float power16=cone16*reach16*fall16*smoothstep(.06,.72,night);
+ bool amber16=matID(vec3(253,194,37));
+ bool white16=matID(vec3(247,249,231));
+ bool red16=matID(vec3(244,46,63));
+ bool rail16=matID(vec3(166,179,191));
+ float incidence16=.35+.65*abs(dot(normal,normalize(vec3(rel16.x,.15,rel16.y)+vec3(.001))));
+ a+=vec3(.83,.91,1.)*power16*(.24+.66*a)*(.55+.45*incidence16);
+ if(amber16||white16||red16||rail16){
+  vec3 tint16=amber16?vec3(1.,.72,.16):red16?vec3(1.,.12,.065):vec3(.86,.94,1.);
+  float gain16=rail16?.52:2.25;
+  a+=tint16*power16*gain16*(.5+.5*incidence16);
+ }
  if(theme==5.){
  if(wp.y>1.&&wp.y<13.&&wp.z>355.&&wp.z<460.&&col.b>col.r*2.&&col.g>col.r*1.5&&col.b<.46)
  a+=night*vec3(1.,.64,.24)*(.72+.24*sin(wp.x+wp.z));
@@ -1377,8 +1399,8 @@ void main(){
  a*=mix(vec3(1.),vec3(.51,.61,.89),night);
  float lights11=smoothstep(.06,.74,night);
  if(model.z< -2.12&&abs(model.x)>.38&&model.y>.59&&model.y<.84&&col.r>.76&&col.g<.43)a+=vec3(1.,.092,.036)*(.22+.89*lights11);
- if(model.z>1.94&&model.y>.5&&model.y<1.1&&col.b>.69&&col.r>.68)a+=vec3(.92,.986,1.)*lights11;
- if(model.z>1.9&&model.y>.55&&col.r>.83&&col.g>.75&&col.b>.5)a+=vec3(1.,.81,.43)*lights11*.72;
+ if(model.z>1.94&&model.y>.5&&model.y<1.1&&col.b>.69&&col.r>.68)a+=vec3(1.45,1.53,1.65)*lights11;
+ if(model.z>1.9&&model.y>.55&&col.r>.83&&col.g>.75&&col.b>.5)a+=vec3(1.,.86,.57)*lights11*.85;
  }
  if(theme==5.&&vehicle>1.2&&vehicle<1.4){
  float flash=step(.0,sin(clock*19.));
@@ -2057,8 +2079,8 @@ function strip(s,t,x,w,h,c){quad(point(s,x,h),point(s,x+w,h),point(t,x+w,h),poin
  base();strip(q,q+4,k<0?-9:-0+5.23,3.77,-.035,coast?0x958e86:0xb38a59)
  let a=point(q,k*6.38,.38),b=point(q+4,k*6.38,.38)
  let up=p=>[p[0],p[1]+.27,p[2]]
- quad(a,b,up(b),up(a),coast?0xbac2c8:0xa29a8c)
- place(q,k*6.44);box(0,.36,0,.22,.8,.2,0x61616a);box(0,.77,0,.24,.14,.22,q%12?0xf7f6de:0xffb225)
+ quad(a,b,up(b),up(a),0xa6b3bf)
+ place(q,k*6.44);box(0,.36,0,.22,.8,.2,0x61616a);box(0,.77,0,.24,.14,.22,q%12?0xf7f6de:0xffb225);quad([-.12,.70,-.112],[.12,.70,-.112],[.12,.84,-.112],[-.12,.84,-.112],q%12?0xf7f9e7:0xfdc225)
  }
  base()
  if(coast)verde(q);else colca(q)
@@ -2084,7 +2106,7 @@ function colca(q){
  for(let j=-3;j<=3;j++)tri([0,0,-.21],[.15,0,.24],[j*.18,.86-abs(j)*.16,.25*sin(j)],0x78813e)
  }
  if(q%32===0&&abs(sin(dir(q+12)-dir(q-12)))>.25){
- place(q,-6.72);box(0,1,0,.11,2,.11,0x525059);box(0,2,0,1.16,.91,.1,0xffc12b)
+ place(q,-6.72);box(0,1,0,.11,2,.11,0x525059);box(0,2,0,1.16,.91,.1,0xffc12b);quad([-.58,1.545,-.052],[.58,1.545,-.052],[.58,2.455,-.052],[-.58,2.455,-.052],0xfdc225)
  let k=Math.sign(dir(q+12)-dir(q-12))
  for(let d of [-1,1])quad([-.32*k,2+.39*d,-.06],[0,2+.39*d,-.06],[.36*k,2,-.06],[.06*k,2,-.06],0x241e2a)
  }
@@ -2346,8 +2368,8 @@ for(let i=0;i<N/4;i++){
  }
  }
  if(guard(s,k)&&s>50&&s<N-36){
- for(let h=0;h<2;h++){let x=6.28*k;quad(point(s,x,h*.32),point(s+4,x,h*.32),point(s+4,x,h*.32+.32),point(s,x,h*.32+.32),h?i%2?red:snow:dark)}
- if(i%3===0){place(s,7*k);box(0,1,0,.12,2,.12,dark);box(0,1.64,0,1.65,.95,.12,gold)
+ for(let h=0;h<2;h++){let x=6.28*k;quad(point(s,x,h*.32),point(s+4,x,h*.32),point(s+4,x,h*.32+.32),point(s,x,h*.32+.32),h?i%2?0xf42e3f:0xf7f9e7:dark)}
+ if(i%3===0){place(s,7*k);box(0,1,0,.12,2,.12,dark);box(0,1.64,0,1.65,.95,.12,gold);quad([-.825,1.165,-.062],[.825,1.165,-.062],[.825,2.115,-.062],[-.825,2.115,-.062],0xfdc225)
  for(let z of [-.44,.22])for(let m of [-1,1])quad([z,1.64+m*.39,-.07],[z-.25*k,1.64+m*.39,-.07],[z-.59*k,1.64,-.07],[z-.34*k,1.64,-.07],dark)}
  }else if(i%3===0&&!(shore9(s,k))){place(s,k*7.91);box(0,.68,0,.1,1.5,.1,snow);box(0,1.29,0,.12,.46,.12,red)
  }
