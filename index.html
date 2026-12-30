@@ -543,7 +543,11 @@ body{
 </section>
 <canvas id=atmos></canvas>
 
-<section id=home hidden><button id=music aria-label="Silenciar música">♫</button>
+<style>
+#sync7{position:absolute;right:4vmax;bottom:3.1vmin;font:bold 1.95vmin Arial;color:#ffdc88;text-shadow:0 1px 4px #000;pointer-events:none}
+#cache7{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:3vmin;max-width:74%;border-radius:2vmin;background:#151528ed;color:#fff;padding:1.4vmin 3vmin;font:bold 2.45vmin Arial;text-align:center;pointer-events:none}
+</style><div id=cache7 hidden role=status></div>
+<section id=home hidden><span id=sync7 role=status hidden></span><button id=music aria-label="Silenciar música">♫</button>
 <div id=title><b>///</b>RALLY<small><span id=dayHome class=dayClock>10:00</span> CONTRARRELOJ · PERÚ</small></div>
 <button id=tag></button><section id=board><header id=leaderTitle></header><div class=scroll id=leaders></div></section>
 <div id=panel>
@@ -630,6 +634,7 @@ async function preload7(force=false){
  try{let hit=await cache.match(key);if(hit)songs[i]=await musicCtx.decodeAudioData(await hit.arrayBuffer())}catch{try{await cache.delete(key)}catch{}}
  }
  if(!songs[i]){
+ if(!navigator.onLine&&!force)throw Error(name)
  panel.hidden=false
  status.textContent='Descargando '+name+' · '+(i+1)+' de 2'
  for(let filename of [name,name.toLowerCase(),name.replace('.MP3','.mp3')]){
@@ -651,7 +656,7 @@ async function preload7(force=false){
  }
  ready7=true;saveData('tracksReady7',true);panel.hidden=true;mixMusic()
  }catch(err){
- failed7=true;panel.hidden=false
+ failed7=true;panel.hidden=!force&&!navigator.onLine
  status.textContent=files7.includes(err.message)?'No se pudo cargar '+err.message+'. Verifica que esté junto al HTML.':'No se pudo iniciar el audio en este dispositivo.'
  $('musicError').hidden=false
  }finally{loading7=false;musicButton()}
@@ -2575,7 +2580,7 @@ $('closePick').onclick=()=>{$('picker').hidden=true;home()}
 function rankBoard(){
  let list=$('leaders');list.innerHTML='';list.scrollTop=0
  sorted().forEach((p,i)=>{
- let div=document.createElement('div');div.className='rank'+(p===player?' me':'')+(i===0&&p.times[track]!=null?' fast':'')
+ let div=document.createElement('div');div.className='rank'+(player&&p.name.trim().toLowerCase()===player.name.trim().toLowerCase()?' me':'')+(i===0&&p.times[track]!=null?' fast':'')
  let scored=p.times[track]!=null
  let badge=scored&&i<3?'<b class="medal m'+(i+1)+'" title="'+['Oro','Plata','Bronce'][i]+'">'+(i+1)+'</b>':'<b>'+(scored?i+1:'–')+'</b>'
  div.innerHTML=badge+icon(p.face)+'<span></span><strong>'+(scored?fmt(p.times[track]/1000)+'<time>'+stamp7(p.dates?.[track])+'</time>':'—')+'</strong>'
@@ -2609,17 +2614,17 @@ function celebrate(){
  resultTime=performance.now()
 }
 function finish(){
- const before=sorted(),earlier=before.indexOf(player)+1
+ const mine=p=>p===player||p.name.trim().toLowerCase()===player.name.trim().toLowerCase(),before=sorted(),earlier=before.findIndex(mine)+1
 
  let ms=Math.round(t*1000),old=player.times[track],best=sorted()[0].times[track],win=old==null||ms<old
  if(win){
  player.times[track]=ms;player.dates??=[];player.dates[track]=Date.now();storeLocal(playerKey,pilots)
- if(sorted()[0]===player)saveWinner(ms)
+ if(mine(sorted()[0])&&sorted()[0].times[track]===ms)saveWinner(ms)
  }
  record=sorted()[0].times[track]/1000;scene='result';started=false
  finishX=x;finishSpeed=v;finishYaw=heading;finishRoll=roll;finishSpin=wheelPhase;boosting=false
  soundFrame()
- let place=sorted().indexOf(player)+1,beaten=before.filter(p=>p!==player&&p.times[track]!=null&&ms<p.times[track]&&(old==null||old>=p.times[track]))
+ let place=sorted().findIndex(mine)+1,beaten=before.filter(p=>!mine(p)&&p.times[track]!=null&&ms<p.times[track]&&(old==null||old>=p.times[track]))
  let lead=best==null?'Primer tiempo de la pista':ms===best?'Igualaste el récord':ms<best?'Mejoraste el récord por '+((best-ms)/1000).toFixed(3)+' s':'A '+((ms-best)/1000).toFixed(3)+' s del récord'
  let podium=place<=3?['🥇','🥈','🥉'][place-1]+' ':''
  let rankMove=old==null?'Entraste en el puesto '+place:place<earlier?'Subiste del puesto '+earlier+' al '+place:'Mantienes el puesto '+place
@@ -3423,28 +3428,190 @@ function netRank(){
   }
   return Array.from(byName.values()).sort((a,b)=>(a.times[track]??Infinity)-(b.times[track]??Infinity)||String(a.id).localeCompare(String(b.id)));
 }
-const localSorted=sorted;sorted=function(){return net.ok?netRank():localSorted()};
-function syncPilot(p){if(!net.ok||!p)return Promise.resolve();const id=ownKey(p);return net.api.runTransaction(nr('records/'+id),old=>{let times={},dates={};for(let i=0;i<6;i++){let a=p.times?.[i],b=old?.times?.[i];if(a!=null||b!=null){let use=a!=null&&(b==null||a<b);times[i]=use?a:b;dates[i]=(use?p.dates?.[i]:old?.dates?.[i])||Date.now()}}return {uid:net.uid,name:p.name,face:p.face,times,dates}})}
+const localSorted=sorted;sorted=function(){return net.ok||Object.keys(net.records).length?netRank():localSorted()};
+function syncPilot(p){if(!net.ok||!connected||!p)return Promise.resolve();const id=ownKey(p);return net.api.runTransaction(nr('records/'+id),old=>{let times={},dates={};for(let i=0;i<6;i++){let a=p.times?.[i],b=old?.times?.[i];if(a!=null||b!=null){let use=a!=null&&(b==null||a<b);times[i]=use?a:b;dates[i]=(use?p.dates?.[i]:old?.dates?.[i])||Date.now()}}return {uid:net.uid,name:p.name,face:p.face,times,dates}})}
 function ghostPayload(p,raw){return {uid:net.uid,id:ownKey(p),name:p.name,ms:raw.ms,model:raw.model||0,path:JSON.stringify(raw.path)}}
-async function syncGhost(p,raw,i){if(!net.ok||!raw?.path?.length)return;let payload=ghostPayload(p,raw);if(payload.path.length>700000)return;await net.api.runTransaction(nr('ghosts/'+i),old=>!old||payload.ms<old.ms?payload:undefined)}
-const oldStore=storeLocal;storeLocal=function(key,value){oldStore(key,value);if(key===playerKey&&net.ok)for(const p of value)syncPilot(p).catch(console.warn)};
-const oldLoad=loadGhost;loadGhost=function(){let g=net.ghosts?.[track],leader=sorted()[0];if(net.ok&&g&&leader&&g.ms===leader.times[track]){try{let path=JSON.parse(g.path);if(path.length>1){if(ghostCar){gl.deleteBuffer(ghostCar.buf);ghostCar=null}ghostModel=clamp(g.model||0,0,fleet.length-1);let selected=model;model=ghostModel;ghostCar=makeCar(true);model=selected;ghostName=g.name;prev=path.map(([t,s,x,h,v,r,b,y=0,p=0])=>[t/1000,s/100,x/100,h/1000,v/10,r/1000,b,y/100,p/1000]);$('ghostTag').textContent=ghostName;return}}catch(e){console.warn(e)}}oldLoad()};
-async function activateNet(){if(net.ok)return;net.ok=true;onlineBtn.textContent='MODO ONLINE · CONECTADO';netListen('records',v=>{net.records=v||{};if(scene==='home'){rankBoard();record=(sorted()[0].times[track]??Infinity)/1000}});netListen('ghosts',v=>net.ghosts=v||{});for(const p of pilots){syncPilot(p).catch(console.warn);for(let i=0;i<6;i++){let g=read('leader6-'+i,null);if(g?.id===p.id)syncGhost(p,g,i).catch(console.warn)}}}
-async function initNet(){if(net.uid)return;const base='https://www.gstatic.com/firebasejs/11.6.0/';let [a,b,c]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-database.js')]);let app=a.initializeApp({apiKey:'AIzaSyDu0-4DLUCRUbrDBB5o7MFdR5dtGVKd9f8',authDomain:'rally-online.firebaseapp.com',projectId:'rally-online',databaseURL:'https://rally-online-default-rtdb.firebaseio.com',appId:'1:694881807249:web:30037bbc9162f4465dc830'});net.api=c;net.db=c.getDatabase(app);let auth=b.getAuth(app);await auth.authStateReady();let u=auth.currentUser||(await b.signInAnonymously(auth)).user;net.uid=u.uid;netListen('.info/serverTimeOffset',v=>window.clockOffset=net.offset=v||0);let access=await c.get(nr('authorizedUsers/'+net.uid));if(access.exists())await activateNet()}
-function accessUI(){ $('netTitle').textContent='ACCESO PRIVADO';$('netBody').replaceChildren();let input=document.createElement('input');input.type='password';input.inputMode='numeric';input.placeholder='Código de acceso';input.maxLength=32;$('netBody').append(input);netButton('ENTRAR',async()=>{if(net.busy)return;net.busy=true;try{await net.api.set(nr('authorizedUsers/'+net.uid),input.value.trim());await activateNet();await joinNet()}catch(e){netText('Código incorrecto o acceso no disponible.');}finally{net.busy=false}})}
-async function openNet(){if(!player){showPeople();return}netPanel.hidden=false; $('netBody').replaceChildren();netText('Conectando…');try{await initNet();if(net.ok)await joinNet();else{netText('Introduce el código de acceso.');accessUI()}}catch(e){netText('No se pudo conectar: '+e.message)}}
+async function syncGhost(p,raw,i){if(!net.ok||!connected||!raw?.path?.length)return;let payload=ghostPayload(p,raw);
+ while(payload.path.length>700000){
+  raw={...raw,path:raw.path.filter((v,j)=>j%2===0||j===raw.path.length-1)}
+  payload=ghostPayload(p,raw)
+ }
+ await net.api.runTransaction(nr('ghosts/'+i),old=>!old||payload.ms<old.ms?payload:undefined)}
+let connected=false,connecting=null,attempts=0,syncBusy=false,syncAgain=false,accessChecked=false,opening=0,activation=null
+let dirty=read('pending7',false),cacheGeneration=0
+net.records=read('standings7',{})
+function refreshBoard(){
+ if(scene==='home'){rankBoard();record=(sorted()[0]?.times[track]??Infinity)/1000}
+}
+function setStatus(){
+ const live=net.ok&&connected&&navigator.onLine
+ onlineBtn.textContent=live?'MODO ONLINE · CONECTADO':'MODO ONLINE'
+ const tag=$('sync7')
+ tag.textContent=!navigator.onLine?(dirty?'SIN CONEXIÓN · TIEMPOS PENDIENTES':'SIN CONEXIÓN'):
+ dirty?(live?'SINCRONIZACIÓN PENDIENTE':accessChecked&&!net.ok?'ENTRA EN MODO ONLINE PARA SINCRONIZAR':'TIEMPOS PENDIENTES'):''
+ tag.hidden=!tag.textContent
+}
+function markPending(){
+ dirty=true;saveData('pending7',true);setStatus()
+}
+function flushResults(){
+ if(!net.ok||!connected||!navigator.onLine)return
+ if(syncBusy){syncAgain=true;return}
+ syncBusy=true
+ ;(async()=>{
+  try{
+   const reset=await resetVersion()
+   applyReset(reset)
+   if(!connected||!navigator.onLine)return
+   const jobs=[]
+   for(const p of pilots)jobs.push(syncPilot(p))
+   for(let i=0;i<6;i++){
+    const g=ghostStore[i]||read('leader6-'+i,null),p=pilots.find(p=>p.id===g?.id)
+    if(p&&g?.ms===p.times[i]&&g?.path?.length&&!(net.ghosts[i]?.ms<=g.ms))jobs.push(syncGhost(p,g,i))
+   }
+   await Promise.all(jobs)
+   if(!syncAgain){dirty=false;saveData('pending7',false)}
+  }catch(err){console.warn('Sincronización pendiente',err)}
+  finally{
+   syncBusy=false;setStatus()
+   if(syncAgain){syncAgain=false;flushResults()}
+  }
+ })()
+}
+const oldStore=storeLocal
+storeLocal=function(key,value){
+ oldStore(key,value)
+ if(key===playerKey){
+  markPending()
+  queueMicrotask(flushResults)
+ }
+}
+function offlineNotice(){
+ ++opening
+ if(net.joined&&!net.race)leaveNet()
+ netPanel.hidden=false
+ $('netTitle').textContent='SIN CONEXIÓN'
+ $('netBody').replaceChildren()
+ netText('Necesitas internet para jugar con otros pilotos. Puedes correr sin conexión y guardar tus tiempos en este dispositivo.')
+ netButton('REINTENTAR',openNet)
+}
+function onLink(value){
+ const was=connected
+ connected=!!value&&navigator.onLine
+ setStatus()
+ if(connected&&!was&&net.ok)flushResults()
+ if(!connected&&was&&!netPanel.hidden&&!net.race)offlineNotice()
+}
+function resumeLink(){
+ if(!navigator.onLine||document.hidden)return
+ if(!net.ok)initNet().catch(()=>{})
+ else if(!connected)net.api.get(nr('.info/connected')).then(v=>{if(v.val())onLink(true)}).catch(()=>{})
+ else if(dirty)flushResults()
+}
+window.addEventListener('online',resumeLink)
+window.addEventListener('offline',()=>onLink(false))
+document.addEventListener('visibilitychange',resumeLink)
+window.addEventListener('pageshow',resumeLink)
+setInterval(()=>{if(!net.uid||dirty||!accessChecked)resumeLink()},18000)
+async function resetVersion(){
+ try{return (await net.api.get(nr('resetAt'))).val()}
+ catch(e){
+  if(!/permission.denied/i.test(String(e?.code||e?.message||e)))throw e
+  return null
+ }
+}
+async function activateNet(){
+ if(net.ok)return
+ if(activation)return activation
+ activation=(async()=>{
+  applyReset(await resetVersion())
+  net.ok=true
+  netListen('resetAt',applyReset)
+  netListen('records',v=>{
+   net.records=v||{}
+   saveData('standings7',net.records)
+   refreshBoard()
+  })
+  netListen('ghosts',v=>{
+   net.ghosts=v||{}
+   cacheGhosts(net.ghosts)
+  })
+  setStatus();flushResults()
+ })()
+ try{await activation}finally{activation=null}
+}
+function initNet(){
+ if(!navigator.onLine)return Promise.reject(Error('Sin conexión'))
+ if(net.ok)return Promise.resolve()
+ if(connecting)return connecting
+ connecting=connectFirebase().finally(()=>{connecting=null})
+ return connecting
+}
+async function openNet(){
+ if(!navigator.onLine){offlineNotice();return}
+ if(!player){showPeople();return}
+ if(net.joined&&connected){netPanel.hidden=false;lobbyUI();return}
+ const seq=++opening
+ netPanel.hidden=false;$('netBody').replaceChildren();$('netTitle').textContent='CONEXIÓN';netText('Conectando…')
+ const limit=setTimeout(()=>{if(opening===seq&&!netPanel.hidden)offlineNotice()},8500)
+ try{
+  await initNet()
+  if(seq!==opening||netPanel.hidden)return
+  if(!connected)await new Promise(resolve=>{
+   const until=Date.now()+2200
+   const poll=()=>connected||Date.now()>=until||seq!==opening?resolve():setTimeout(poll,90)
+   poll()
+  })
+  if(seq!==opening||netPanel.hidden)return
+  if(!connected){offlineNotice();return}
+  if(net.ok)await joinNet()
+  else{netText('Introduce el código de acceso.');accessUI()}
+ }catch(e){
+  if(seq!==opening||netPanel.hidden)return
+  if(!connected||!navigator.onLine)offlineNotice()
+  else netText('No se pudo conectar. Revisa tu acceso y vuelve a intentarlo.')
+ }finally{clearTimeout(limit)}
+}
+const ghostBucket='rally-ghosts-'+new URL('./',location.href).pathname
+const ghostUrl=new URL('./.rally-ghosts-v7',location.href).href
+async function cacheGhosts(value){
+ const gen=++cacheGeneration
+ try{
+  const db=await caches.open(ghostBucket)
+  if(gen!==cacheGeneration)return
+  if(!Object.keys(value).length)await db.delete(ghostUrl)
+  else await db.put(ghostUrl,new Response(JSON.stringify(value)))
+ }catch{}
+}
+async function restoreGhosts(){
+ const gen=cacheGeneration
+ try{
+  const db=await caches.open(ghostBucket),res=await db.match(ghostUrl)
+  if(!res)return
+  const saved=await res.json()
+  if(gen===cacheGeneration)net.ghosts=saved
+ }catch{}
+}
+
+const oldLoad=loadGhost;loadGhost=function(){let g=net.ghosts?.[track],leader=sorted()[0];if(g&&leader&&g.ms===leader.times[track]){try{let path=JSON.parse(g.path);if(path.length>1){if(ghostCar){gl.deleteBuffer(ghostCar.buf);ghostCar=null}ghostModel=clamp(g.model||0,0,fleet.length-1);let selected=model;model=ghostModel;ghostCar=makeCar(true);model=selected;ghostName=g.name;prev=path.map(([t,s,x,h,v,r,b,y=0,p=0])=>[t/1000,s/100,x/100,h/1000,v/10,r/1000,b,y/100,p/1000]);$('ghostTag').textContent=ghostName;return}}catch(e){console.warn(e)}}oldLoad()};
+async function connectFirebase(){if(!net.uid){const suffix=attempts++?'?retry='+attempts:'';const base='https://www.gstatic.com/firebasejs/11.6.0/';let [a,b,c]=await Promise.all([import(base+'firebase-app.js'+suffix),import(base+'firebase-auth.js'+suffix),import(base+'firebase-database.js'+suffix)]);let app=a.getApps().length?a.getApp():a.initializeApp({apiKey:'AIzaSyDu0-4DLUCRUbrDBB5o7MFdR5dtGVKd9f8',authDomain:'rally-online.firebaseapp.com',projectId:'rally-online',databaseURL:'https://rally-online-default-rtdb.firebaseio.com',appId:'1:694881807249:web:30037bbc9162f4465dc830'});net.api=c;net.db=c.getDatabase(app);let auth=b.getAuth(app);await auth.authStateReady();let u=auth.currentUser||(await b.signInAnonymously(auth)).user;net.uid=u.uid;netListen('.info/serverTimeOffset',v=>window.clockOffset=net.offset=v||0);netListen('.info/connected',onLink)}
+ const access=await net.api.get(nr('authorizedUsers/'+net.uid))
+ if(access.exists())await activateNet()
+ accessChecked=true;setStatus()
+}
+function accessUI(){ $('netTitle').textContent='ACCESO PRIVADO';$('netBody').replaceChildren();let input=document.createElement('input');input.type='password';input.inputMode='numeric';input.placeholder='Código de acceso';input.maxLength=32;$('netBody').append(input);netButton('ENTRAR',async()=>{if(net.busy)return;if(!navigator.onLine||!connected){offlineNotice();return}net.busy=true;try{await net.api.set(nr('authorizedUsers/'+net.uid),input.value.trim());await activateNet();if(!netPanel.hidden&&connected)await joinNet()}catch(e){netText('Código incorrecto o acceso no disponible.');}finally{net.busy=false}})}
 onlineBtn.onclick=openNet;
 function liveMembers(){return Object.entries(net.members||{}).filter(([id,m])=>m&&nowNet()-m.at<35000)}
-async function joinNet(){if(net.joined)return;net.joined=true;netText('Esperando pilotos…');let r=nr('members/'+net.uid);await net.api.onDisconnect(r).remove();await heartbeat();net.unsubs.push(netListen('members',v=>{net.members=v||{};lobbyUI()}),netListen('room',v=>{net.room=v;lobbyUI();checkStart()}));lobbyUI()}
+async function joinNet(){if(net.joined)return;net.joined=true;netText('Esperando pilotos…');let r=nr('members/'+net.uid);await net.api.onDisconnect(r).remove();if(!net.joined)return;await heartbeat();if(!net.joined)return;net.unsubs.push(netListen('members',v=>{net.members=v||{};lobbyUI()}),netListen('room',v=>{net.room=v;lobbyUI();checkStart()}));lobbyUI()}
 async function heartbeat(){if(net.joined&&player)await net.api.set(nr('members/'+net.uid),{name:player.name,at:net.api.serverTimestamp()})}
 function lobbyUI(){if(!net.joined||netPanel.hidden||net.race)return;let room=net.room,people=liveMembers();$('netTitle').textContent='SALA ONLINE';$('netBody').replaceChildren();netText(people.length+' pilotos conectados');for(let [id,p] of people){let d=document.createElement('div');d.className='netPerson';d.textContent=p.name+(id===net.uid?' · Tú':'');$('netBody').append(d)}if(room&&room.expires>nowNet()){if(room.phase==='select'&&room.host===net.uid){$('netTitle').textContent='ELIGE EL MAPA';tracks.forEach(([name],i)=>netButton(name.toUpperCase(),()=>chooseNet(i)));}else netText(room.phase==='select'?'Un piloto está eligiendo el mapa…':'Carrera en curso. Espera a que termine.');return}let b=netButton('COMENZAR',async()=>{let ids=liveMembers().map(([id])=>id).slice(0,6);if(ids.length<2)return;await net.api.runTransaction(nr('room'),old=>old&&old.expires>nowNet()?undefined:{id:net.uid+'_'+Date.now(),host:net.uid,phase:'select',expires:nowNet()+60000,players:Object.fromEntries(ids.map(id=>[id,true]))})});b.disabled=people.length<2}
 async function chooseNet(i){await net.api.runTransaction(nr('room'),old=>old?.host===net.uid&&old.phase==='select'?{...old,phase:'race',map:i,start:nowNet()+10000,expires:nowNet()+900000}:undefined)}
 function checkStart(){let r=net.room;if(!net.joined||net.race||!r||r.phase!=='race'||!r.players?.[net.uid]||r.start<nowNet()-2000||net.lastRace===r.id)return;net.lastRace=r.id;net.race=r;netPanel.hidden=true;track=r.map;build();startRace(false);
 let pList=Object.keys(r.players||{}).sort(),myIdx=Math.max(0,pList.indexOf(net.uid));
 x=(myIdx%2===0?-2.3:2.3);s=Math.floor(myIdx/2)*(-5.5);
-prev=null;ghostName='';$('ghostTag').hidden=true;paused=true;netHud.hidden=false;net.remote={};net.unsubs.push(netListen('races/'+r.id,v=>net.remote=v||{}));let ref=nr('races/'+r.id+'/'+net.uid);net.api.onDisconnect(ref).remove().catch(console.warn);netHud.textContent='PREPARADOS…';let tick=()=>{if(net.race!==r)return;let left=r.start-nowNet();if(left>0){netHud.textContent='SALIDA EN '+Math.ceil(left/1000);setTimeout(tick,100)}else{paused=false;started=true;then=performance.now();netHud.textContent='¡SALIDA!';}};tick()}
-function leaveNet(){let race=net.race;net.race=null;net.joined=false;netHud.hidden=true;netPanel.hidden=true;for(let u of net.unsubs.splice(0))u();for(let m of net.meshes.values())gl.deleteBuffer(m.mesh.buf);net.meshes.clear();if(net.ok){net.api.remove(nr('members/'+net.uid)).catch(console.warn);if(race&&scene!=='result')net.api.remove(nr('races/'+race.id+'/'+net.uid)).catch(console.warn)}net.remote={}}
-$('netClose').onclick=()=>leaveNet();
+prev=null;ghostName='';$('ghostTag').hidden=true;paused=true;netHud.hidden=false;net.remote={};histories.clear();pendingFrames=0;net.unsubs.push(netListen('races/'+r.id,receivePositions));let ref=nr('races/'+r.id+'/'+net.uid);net.api.onDisconnect(ref).remove().catch(console.warn);netHud.textContent='PREPARADOS…';let tick=()=>{if(net.race!==r)return;let left=r.start-nowNet();if(left>0){netHud.textContent='SALIDA EN '+Math.ceil(left/1000);setTimeout(tick,100)}else{paused=false;started=true;then=performance.now();netHud.textContent='¡SALIDA!';}};tick()}
+function leaveNet(){let race=net.race;net.race=null;net.joined=false;netHud.hidden=true;netPanel.hidden=true;for(let u of net.unsubs.splice(0))u();for(let m of net.meshes.values())gl.deleteBuffer(m.mesh.buf);net.meshes.clear();histories.clear();if(net.ok){net.api.remove(nr('members/'+net.uid)).catch(console.warn);if(race&&scene!=='result')net.api.remove(nr('races/'+race.id+'/'+net.uid)).catch(console.warn)}net.remote={}}
+$('netClose').onclick=()=>{++opening;leaveNet()};
 const oldHome=home;home=function(){if(net.race||net.joined)leaveNet();oldHome()};
 const oldPause=pauseGame;pauseGame=function(b){
   if(net.race){
@@ -3461,10 +3628,65 @@ const oldPause=pauseGame;pauseGame=function(b){
   }
   oldPause(b);
 };
-const oldFinish=finish;finish=function(){let p=player,i=track,ms=Math.round(t*1000),raw={ms,id:p.id,model,path:run.filter((f,j)=>j%2===0||j===run.length-1).map(([t,s,x,h,v,r,b,y=0,q=0])=>[Math.round(t*1000),Math.round(s*100),Math.round(x*100),Math.round(h*1000),Math.round(v*10),Math.round(r*1000),b,Math.round(y*100),Math.round(q*1000)])};oldFinish();if(net.ok){syncPilot(p).catch(console.warn);syncGhost(p,raw,i).catch(console.warn)}if(net.race){sendPosition(ms);net.api.onDisconnect(nr('races/'+net.race.id+'/'+net.uid)).cancel().catch(console.warn);$('resume').textContent='Volver al menú';$('resume').onclick=()=>{home();$('resume').onclick=()=>scene==='result'?startRace(true):pauseGame(false)};let d=document.createElement('div');d.id='netResults';$('info').append(d);updateResults()}};
-function sendPosition(done=0){if(!net.race)return;let r=net.race;net.api.set(nr('races/'+r.id+'/'+net.uid),{name:player.name,model,colors:colors.slice(),f:sample(),at:net.api.serverTimestamp(),done}).catch(console.warn)}
+const oldFinish=finish;finish=function(){const ms=Math.round(t*1000);oldFinish();if(net.race){sendPosition(ms);net.api.onDisconnect(nr('races/'+net.race.id+'/'+net.uid)).cancel().catch(console.warn);$('resume').textContent='Volver al menú';$('resume').onclick=()=>{home();$('resume').onclick=()=>scene==='result'?startRace(true):pauseGame(false)};let d=document.createElement('div');d.id='netResults';$('info').append(d);updateResults()}};
+// El reloj de cada piloto avanza en segundos de carrera. El dibujo usa una
+// pequeña ventana de muestras y nunca modifica el orden ni el tiempo final.
+const histories=new Map()
+let pendingFrames=0
+function receivePositions(data){
+ net.remote=data||{}
+ const now=performance.now()
+ for(const id of histories.keys())if(!net.remote[id])histories.delete(id)
+ for(const [id,p] of Object.entries(net.remote)){
+  if(id===net.uid||!Array.isArray(p?.f)||p.f.length<9||!p.f.every(Number.isFinite))continue
+  const f=p.f,ms=f[0]*1000
+  let h=histories.get(id)
+  if(!h){h={frames:[],cursor:ms-85,stamp:now,gap:65,offset:now-ms};histories.set(id,h)}
+  const last=h.frames.at(-1)
+  if(last&&ms<=last.ms)continue
+  if(last&&(ms-last.ms>750||now-last.rx>1000||last.f[6]!==f[6])){
+   h.frames=[];h.cursor=ms;h.offset=now-ms;h.stamp=now
+  }else if(last){
+   h.gap=mix(h.gap,clamp(ms-last.ms,45,170),.18)
+   h.offset=mix(h.offset,now-ms,.12)
+  }
+  h.frames.push({ms,f,rx:now})
+  if(h.frames.length>14)h.frames.shift()
+ }
+}
+function visualFrame(id,p,cache){
+ const h=histories.get(id)
+ if(!h||!h.frames.length||p.done)return p.f
+ const list=h.frames,last=list.at(-1),now=performance.now()
+ const dt=clamp(now-h.stamp,0,120)
+ h.stamp=now
+ const target=now-h.offset-clamp(h.gap*1.26,74,158)
+ h.cursor=Math.min(last.ms+115,Math.max(h.cursor,h.cursor+dt+clamp((target-h.cursor-dt)*.15,-dt*.3,dt*.3)))
+ const time=h.cursor
+ if(list.length<2||time<=list[0].ms)return list[0].f
+ let j=1
+ while(j<list.length-1&&list[j].ms<time)j++
+ const a=list[j-1],b=list[j],span=b.ms-a.ms
+ if(span<=0||a.f[6]!==b.f[6])return b.f
+ const out=cache.interp||(cache.interp=new Array(9)),u=clamp((time-a.ms)/span,0,1)
+ for(let i=0;i<9;i++)out[i]=mix(a.f[i],b.f[i],u)
+ if(time>b.ms&&span>12){
+  const ahead=Math.min(115,time-b.ms)/1000
+  out[1]=clamp(b.f[1]+ahead*clamp((b.f[1]-a.f[1])*1000/span,-8,Math.min(88,b.f[4]+5)),0,N)
+  out[2]=clamp(b.f[2]+Math.min(ahead,.065)*clamp((b.f[2]-a.f[2])*1000/span,-12,12),-6.7,6.7)
+ }
+ return out
+}
+function sendPosition(done=0){
+ if(!net.race||(!done&&(!connected||pendingFrames>=4)))return
+ const r=net.race
+ pendingFrames++
+ net.api.set(nr('races/'+r.id+'/'+net.uid),{name:player.name,model,colors:colors.slice(),f:sample(),at:net.api.serverTimestamp(),done})
+ .catch(console.warn).finally(()=>{if(net.race===r)pendingFrames=Math.max(0,pendingFrames-1)})
+}
+
 function updateResults(){let d=$('netResults');if(!d||!net.race)return;let rows=Object.values(net.remote).filter(p=>p?.done>0).sort((a,b)=>a.done-b.done);d.textContent='ONLINE · '+rows.map((p,i)=>(i+1)+'. '+p.name+' '+fmt(p.done/1000)).join(' | ');if(rows.length>=Object.keys(net.race.players).length&&net.room?.expires>nowNet())net.api.runTransaction(nr('room'),r=>r?.id===net.race?.id?{...r,expires:nowNet()}:undefined).catch(console.warn)}
-function drawRemote(){if(!net.race)return;let actual=cut;for(let [id,p] of Object.entries(net.remote)){if(id===net.uid||!p?.f||nowNet()-p.at>4000||abs(p.f[1]-s)>170)continue;let f=p.f,cache=net.meshes.get(id),signature=JSON.stringify([p.model,p.colors]);if(!cache||cache.signature!==signature){if(cache)gl.deleteBuffer(cache.mesh.buf);let m=model,c=colors;model=clamp(p.model||0,0,fleet.length-1);colors=Array.isArray(p.colors)?p.colors:c;cache={mesh:makeCar(true),signature,model,frame:f.slice()};model=m;colors=c;net.meshes.set(id,cache)}cache.frame=cache.frame.map((v,i)=>i===6?f[i]:mix(v,f[i],.25));let a=cache.frame;cut=a[6]>.5;gl.uniform1f(U('longScale'),fleet[cache.model][3]);uni('origin',...point(a[1],a[2],.049+a[7]));uni('angle',dir(a[1])+a[3],a[7]>0?a[8]:slope(a[1])*cos(a[3]),a[5]);gl.uniform1f(U('vehicle'),1);draw(cache.mesh)}cut=actual}
+function drawRemote(){if(!net.race)return;let actual=cut;for(let [id,p] of Object.entries(net.remote)){if(id===net.uid||!p?.f||nowNet()-p.at>4000||abs(p.f[1]-s)>170)continue;let f=p.f,cache=net.meshes.get(id),signature=JSON.stringify([p.model,p.colors]);if(!cache||cache.signature!==signature){if(cache)gl.deleteBuffer(cache.mesh.buf);let m=model,c=colors;model=clamp(p.model||0,0,fleet.length-1);colors=Array.isArray(p.colors)?p.colors:c;cache={mesh:makeCar(true),signature,model,frame:f.slice()};model=m;colors=c;net.meshes.set(id,cache)}let a=visualFrame(id,p,cache);cut=a[6]>.5;gl.uniform1f(U('longScale'),fleet[cache.model][3]);uni('origin',...point(a[1],a[2],.049+a[7]));uni('angle',dir(a[1])+a[3],a[7]>0?a[8]:slope(a[1])*cos(a[3]),a[5]);gl.uniform1f(U('vehicle'),1);draw(cache.mesh)}cut=actual}
 let traffic=[],trafficMesh=[];var sirenNode
 function transit(kind){
  base()
@@ -3557,7 +3779,8 @@ const oldRemote=drawRemote;drawRemote=function(){
  siren(near)
 }
 setInterval(()=>{if(net.joined){heartbeat().catch(console.warn);lobbyUI()}},10000);
-setInterval(()=>{if(net.race&&scene==='race'&&!paused){sendPosition();let ahead=Object.entries(net.remote).filter(([id,p])=>id!==net.uid&&p?.f&&(p.done||p.f[1]>s)).length;netHud.textContent='ONLINE · PUESTO '+(ahead+1)+'/'+Object.keys(net.race.players).length}else if(net.race&&scene==='result')updateResults()},125);
+setInterval(()=>{if(net.race&&scene==='race'&&!paused)sendPosition()},63)
+setInterval(()=>{if(net.race&&scene==='race'&&!paused){let ahead=Object.entries(net.remote).filter(([id,p])=>id!==net.uid&&p?.f&&(p.done||p.f[1]>s)).length;netHud.textContent='ONLINE · PUESTO '+(ahead+1)+'/'+Object.keys(net.race.players).length}else if(net.race&&scene==='result')updateResults()},125);
 
 function tryLockLandscape() {
   try {
@@ -3581,21 +3804,31 @@ function fitGarage(){let h=$('panel').offsetHeight,H=$('home').clientHeight;if(h
 if(window.ResizeObserver){let ro=new ResizeObserver(fitGarage);ro.observe($('panel'));ro.observe($('home'))}
 
 // Reinicio de rankings, también en los demás teléfonos
-function wipeRanks(){
-  for(const p of pilots){p.times=[null,null,null,null];p.dates=[null,null,null,null];delete p.legacy}
-  for(let i=0;i<6;i++){localStorage.removeItem('rn2-leader6-'+i);ghostStore[i]=null}
-  net.records={};net.ghosts={};prev=null;ghostName='';
-  storeLocal(playerKey,pilots);record=Infinity;rankBoard();if(scene==='home')loadGhost();
+function wipeRanks(after=Infinity){
+ for(const p of pilots){
+  p.dates??=[]
+  for(let i=0;i<6;i++)if(!(p.dates[i]>after)){p.times[i]=null;p.dates[i]=null}
+  delete p.legacy
+ }
+ for(let i=0;i<6;i++){
+  const g=ghostStore[i]||read('leader6-'+i,null)
+  if(g&&pilots.some(p=>p.id===g.id&&p.times[i]===g.ms))continue
+  try{localStorage.removeItem('rn2-leader6-'+i)}catch{}
+  ghostStore[i]=null
+ }
+ net.records={};net.ghosts={};prev=null;ghostName=''
+ saveData('standings7',{});cacheGhosts({})
+ oldStore(playerKey,pilots);record=Infinity;rankBoard();if(scene==='home')loadGhost()
 }
-function applyReset(v){if(v&&v>read('resetAt',0)){saveData('resetAt',v);wipeRanks()}}
-const oldActivate=activateNet;activateNet=async function(){
-  if(net.ok)return;let ok=false;
-  try{applyReset((await net.api.get(nr('resetAt'))).val());ok=true}catch(e){console.warn(e)}
-  await oldActivate();if(ok)netListen('resetAt',applyReset);
-};
+function applyReset(v){
+ if(typeof v==='number'&&v>read('resetAt',0)){
+  saveData('resetAt',v);wipeRanks(v)
+ }
+}
 $('resetRankBtn').onclick=async()=>{
   let pw=prompt('Contraseña para reiniciar todos los rankings:');
   if(pw!=='RESET'){if(pw!==null)alert('Contraseña incorrecta.');return}
+  if(net.ok&&(!navigator.onLine||!connected)){alert('Vuelve a conectarte antes de reiniciar la clasificación.');return}
   if(net.ok){
     try{await net.api.remove(nr('records'));await net.api.remove(nr('ghosts'));await net.api.set(nr('resetAt'),net.api.serverTimestamp())}
     catch(e){alert('No se pudo borrar en el servidor. Publica las reglas nuevas en Firebase.');return}
@@ -3640,6 +3873,21 @@ function dropOnline(){if(!net.joined)return;if(net.race&&scene!=='result')home()
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropOnline()});
 addEventListener('pagehide',dropOnline);
 
-initNet().catch(()=>{});
-
+refreshBoard();setStatus();restoreGhosts();resumeLink()
+async function installGame(){
+ if(!('serviceWorker' in navigator)||!isSecureContext||location.protocol==='file:')return
+ const hint=$('cache7')
+ try{
+  const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
+  await navigator.serviceWorker.ready
+  if(!read('installed7',false)){
+   saveData('installed7',true);hint.textContent='Juego listo para correr sin conexión'
+  }else return
+ }catch{
+  if(navigator.onLine)hint.textContent='No se pudo preparar el modo sin conexión. Revisa sw.js.'
+  else return
+ }
+ hint.hidden=false;setTimeout(()=>hint.hidden=true,4300)
+}
+installGame()
 </script></body></html>
