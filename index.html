@@ -3447,15 +3447,15 @@ function motorFire24(m,T,speed,spectral){
  const open=m===15||m===21||m===23;
  const count=mobileGPU?5:7,steps=mobileGPU?4:6;
  const rev=scene==='race'&&!spectral?clamp(rpm/7200,0,1):.45;
- const scale=(.99+rev*.28)*(open?.87:1),push=air*(.65+.26*rev);
+ const scale=(.99+rev*.16)*(open?.87:1),push=air*(.39+.18*rev);
  base();
  // Plumas superpuestas con anchuras, curvas y frecuencias distintas. La más alta nace en el centro.
  const plumes=[];
  for(let i=0;i<count;i++){
   let k=i===0?0:(i%2?1:-1)*Math.ceil(i/2);
-  const x=k*.235*width,z=z0+(i===0?-.10:.15*sin(i*2.2));
-  const h=(i===0?2.33:1.86-.15*abs(k)+.14*sin(i*19))*scale;
-  const w=(i===0?.79:.62-.065*abs(k))*width;
+  const x=k*.163*width,z=z0+(i===0?-.075:.115*sin(i*2.2));
+  const h=(i===0?1.21:1.02-.085*abs(k)+.082*sin(i*19))*scale;
+  const w=(i===0?.53:.42-.046*abs(k))*width;
   plumes.push({i,x,z,h,w,depth:x*viewX+z*viewZ});
  }
  plumes.sort((a,b)=>a.depth-b.depth);
@@ -3477,9 +3477,9 @@ function motorFire24(m,T,speed,spectral){
  // Brasas luminosas, con una trayectoria determinista: sin asignar objetos de partículas persistentes.
  for(let i=0;i<(mobileGPU?15:28);i++){
   let phase=(T*(.61+.09*(i%5))+i*.61803398875)%1;
-  let spread=.27+phase*.66;
+  let spread=.20+phase*.43;
   let x=sin(i*123.73)*spread*width+.13*sin(T*4+i)*phase;
-  let y=y0+.26+phase*(2.50+.81*sin(i*32.1))*scale,z=z0+.19*cos(i*23.7)-push*phase*1.8-.31*phase;
+  let y=y0+.18+phase*(1.47+.48*sin(i*32.1))*scale,z=z0+.19*cos(i*23.7)-push*phase*1.8-.31*phase;
   let size=(.049+.025*(.5+.5*sin(i*42.7)))*(1-.65*phase),tail=size*(1.70+air*2.3);
   let a=[x-rightX*size,y-tail,z-rightZ*size],b=[x+rightX*size,y-tail,z+rightZ*size],c=[x+rightX*size,y+size,z+rightZ*size],d=[x-rightX*size,y+size,z-rightZ*size];
   const heat=2.+.97*(1-phase);
@@ -5037,7 +5037,7 @@ function render(){
  soundFrame()
 }
 let view=.57,prevTime=null
-function lenMenu(){if($('home').classList.contains('garaging'))return tab13===1?max(4.7,7.7*canvas.height/canvas.width+1.35):max(trim13.item===7?8.65:trim13.item===1||trim13.item===2?7.65:6.36,(model===12||trim13.item===7?13.9:11.9)*canvas.height/canvas.width+1.33)+(trim13.fire?.55:0);if(viewH>viewW)return 6.67;return clamp(6.1*1.85*canvas.height/canvas.width,5.35,10.8)}
+function lenMenu(){if($('home').classList.contains('garaging'))return tab13===1?max(4.7,7.7*canvas.height/canvas.width+1.35):max(trim13.item===7?8.65:trim13.item===1||trim13.item===2?7.65:6.36,(model===12||trim13.item===7?13.9:11.9)*canvas.height/canvas.width+1.33)+(trim13.fire?.17:0);if(viewH>viewW)return 6.67;return clamp(6.1*1.85*canvas.height/canvas.width,5.35,10.8)}
 function home(){
  drag=null;resetMotion();$('home').classList.remove('garaging');
  scene='home';started=paused=false;clearInputs();s=29;x=v=vx=t=0;prev=null;prevTime=null;lap=1;view=.57;mixMusic()
