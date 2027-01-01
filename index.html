@@ -4819,7 +4819,8 @@ function suspension(dt,prior,oldGrade){
  }
  if(airY>0){
  airRewardTime+=dt;
- airY+=prior-groundY+airVy*dt-4.905*dt*dt;airVy-=9.81*dt
+ const g31=track===6&&pan28?.rampAir?4.8:9.81;
+ airY+=prior-groundY+airVy*dt-.5*g31*dt*dt;airVy-=g31*dt
  airPitch=mix(airPitch,atan2(airVy,max(1,v)),min(1,dt*10))
  if(airY<=0){
  let speed=abs(airVy-v*sin(slope(s)))
@@ -5015,6 +5016,7 @@ function drawPower21(eye,d,pitch){
 }
 // V29: eventos nuevos cada carrera, separados por 200–400 m.
 let pan28=null;
+const panRampHeight31=2.10,panRampLength31=13.5;
 const panKinds28={
  speed:{name:'VELOCIDAD ×2',color:0x20e68c,css:'#8cffb5'},
  nitro:{name:'NITRO DOBLE',color:0x23c9ff,css:'#84e9ff'},
@@ -5036,15 +5038,16 @@ function newPan28(){
   const candidates=items.filter(o=>o.q>start+120&&o.q<end);
   if(candidates.length)candidates[floor(Math.random()*candidates.length)].kind='bolt';
  }
- pan28={items,rainy,speedEnd:0,rampEnd:0,rampAir:false,badEnd:0,badSign:1,primed:false,double:false,teleportAt:-Infinity,teleportFrom:null,teleportTo:null};
+ pan28={items,rainy,speedEnd:0,rampEnd:0,rampAir:false,airSpeed31:0,launchTurbo31:1,badEnd:0,badSign:1,primed:false,double:false,teleportAt:-Infinity,teleportFrom:null,teleportTo:null};
 }
 function panNitro28(was){
  if(!pan28)return;
  if(!boosting)pan28.double=false;
  else if(!was&&pan28.primed){pan28.primed=false;pan28.double=true;powerNotice21('NITRO DOBLE ACTIVADO','#84e9ff')}
 }
+function panTurbo31(){return boosting?(plusTurbo()?1.4:1.25)*(pan28?.double?2:1):1}
 function panMultiplier28(){
- const turbo=boosting?(plusTurbo()?1.4:1.25)*(pan28.double?2:1):1;
+ const turbo=panTurbo31();
  return turbo+(t<pan28.speedEnd?1:0)+(t<pan28.rampEnd?1:0);
 }
 function panCross28(before,previousX){
@@ -5070,8 +5073,11 @@ function panCross28(before,previousX){
    powerNotice21('TELETRANSPORTE · +100 m',kind.css);
   }
   else if(o.kind==='ramp'&&v>1&&!airY){
-   airY=2.10;airVy=clamp(v*.235,5.3,13.4);airPitch=atan2(airVy,max(v,1));airLock=.45;jumps++;airRewardTime=0;pan28.rampAir=true;
-   powerNotice21('SALTO · BONUS AL ATERRIZAR',kind.css);
+   // Salto largo y bajo: conservar la velocidad real del despegue más el 40%.
+   pan28.airSpeed31=v*1.4;pan28.launchTurbo31=panTurbo31();v=pan28.airSpeed31;
+   airY=panRampHeight31;airVy=clamp(v*.036,1.35,2.45);airPitch=atan2(airVy,max(v,1));
+   airLock=.45;jumps++;airRewardTime=0;pan28.rampAir=true;reverse=brakeWait=0;lastW=[];
+   powerNotice21('SALTO · IMPULSO +40%',kind.css);
   }
   else if(o.kind==='pothole'){
    pan28.badEnd=t+1;pan28.badSign=actualX<o.x?-1:1;kick=.13;shake=.075;powerNotice21('BACHE · SIN CONTROL 1 s',kind.css);
@@ -5081,10 +5087,10 @@ function panCross28(before,previousX){
 // V29: lightweight geometric signs, wide potholes and tall ramps.
 function panRamp29(){
  if(!pan28||airY>0||scene!=='race')return [0,0];
- const o=pan28.items.find(o=>o.kind==='ramp'&&!o.used&&o.q>=s&&o.q-s<=9.6&&abs(x-o.x)<1.66);
+ const o=pan28.items.find(o=>o.kind==='ramp'&&!o.used&&o.q>=s&&o.q-s<=panRampLength31&&abs(x-o.x)<1.66);
  if(!o)return [0,0];
- const f=clamp(1-(o.q-s)/9.6,0,1);
- return [2.10*f,atan2(2.10,9.6)*min(1,f*7)];
+ const f=clamp(1-(o.q-s)/panRampLength31,0,1);
+ return [panRampHeight31*f,atan2(panRampHeight31,panRampLength31)*min(1,f*7)];
 }
 function panPothole29(){
  const count=18;
@@ -5112,20 +5118,20 @@ function panPothole29(){
  }
 }
 function panRampMesh29(){
- const L=9.6,H=2.10,w=1.63;
+ const L=panRampLength31,H=panRampHeight31,w=1.63;
  quad([-w,.035,-L],[w,.035,-L],[w,H,0],[-w,H,0],0x7f919e);
  tri([-w,.035,-L],[-w,H,0],[-w,.035,0],0x374750);
  tri([w,.035,-L],[w,.035,0],[w,H,0],0x374750);
  quad([-w,.04,0],[w,.04,0],[w,H,0],[-w,H,0],0x4f6067);
  const surfaceY=z=>.035+(z+L)/L*(H-.035);
- for(let z=-8.7;z<-.35;z+=.66){
+ for(let z=-L+.9;z<-.35;z+=.76){
   let y=surfaceY(z);quad([-1.46,y+.022,z],[1.46,y+.022,z],[1.46,surfaceY(z+.12)+.022,z+.12],[-1.46,surfaceY(z+.12)+.022,z+.12],0x3a4c55);
  }
  for(let x of [-1.50,1.50]){
   quad([x-.08,.047,-L],[x+.08,.047,-L],[x+.08,H+.013,0],[x-.08,H+.013,0],0xffcc38);
-  for(let z=-8;z<-1;z+=2)box(x,.30+(z+L)*.095,z,.12,.36+(z+L)*.12,.16,0x596d76);
+  for(let z=-L+1.5;z<-1;z+=2.5){let h=surfaceY(z)*.86;box(x,h*.5,z,.12,h,.16,0x596d76)}
  }
- for(let z of [-7.3,-4.7,-2.1]){
+ for(let z of [-10.7,-7.2,-3.1]){
   let py=q=>surfaceY(q)+.034;
   quad([-.89,py(z-.25),z-.25],[0,py(z+.53),z+.53],[.89,py(z-.25),z-.25],[0,py(z+.10),z+.10],0xffd65e);
  }
@@ -5267,7 +5273,10 @@ function step(dt){
  }else{
  brakeWait=0;reverse=max(0,reverse-dt*(keys.gas?19:11))
  }
- if(!reverse&&!(br&&brakeWait))v=clamp(v+dt*force,0,max(cap,v-(pan28?105:12)*dt))
+ if(pan28?.rampAir&&airY>0){
+  // The launch already includes any active nitro. A stronger/new nitro adds only its extra share.
+  v=pan28.airSpeed31+top*max(0,panTurbo31()-pan28.launchTurbo31);reverse=brakeWait=0;
+ }else if(!reverse&&!(br&&brakeWait))v=clamp(v+dt*force,0,max(cap,v-(pan28?105:12)*dt))
  else v=0
  if(s<=0&&reverse){reverse=0;brakeWait=0}
  let pace=(v-reverse)*(t<slowEnd?.5:1),move=abs(pace),steerSpeed=move/(1+assist*.19)
@@ -5319,7 +5328,7 @@ function step(dt){
  t+=dt
  if(showGo11&&t>=.75){showGo11=0;stage11()}
  if(smoke11)smoke11=max(0,smoke11-dt*1.8)
- const airborne28=airY>0;suspension(dt,prior,grade);if(pan28){if(airborne28&&!airY&&pan28.rampAir){pan28.rampAir=false;pan28.rampEnd=t+3;v=max(v,ceiling()*panMultiplier28());powerNotice21('ATERRIZAJE · VELOCIDAD ×2 · 3 s','#a7ff9d')}panCross28(beforeS28,beforeX28)}
+ const airborne28=airY>0;suspension(dt,prior,grade);if(pan28){if(airborne28&&!airY&&pan28.rampAir){pan28.rampAir=false;pan28.airSpeed31=0;pan28.launchTurbo31=1;pan28.rampEnd=t+3;v=max(v,ceiling()*panMultiplier28());powerNotice21('ATERRIZAJE · VELOCIDAD ×2 · 3 s','#a7ff9d')}panCross28(beforeS28,beforeX28)}
  impact=max(0,impact-dt);shake*=Math.exp(-dt*7)
  let side=Math.sign(x)||1,edge=barrier(s,side),extent=1.04*abs(cos(heading))+1.94*abs(sin(heading))
  if(abs(x)+extent>=edge.width){
@@ -5461,7 +5470,7 @@ function render(){
  s=N+coast;x=finishX*(1-.24*pan);heading=finishYaw*(1-pan);roll=finishRoll*(1-pan);wheelPhase=finishSpin+coast/.435
  }
  const ramp29=panRamp29(),lift29=max(airY,ramp29[0]);
- let g=scene==='result'?null:replay(),d=dir(s,4)+camYaw,dist=(track===5?8.67:track===4?7.98:7.48)+v*.019+assist*.32+(trim13.item===7?.67:trim13.item===1||trim13.item===2?.34:0),eye=point(s,x*.964,4.16+min(lift29*.52,.85)-kick+shake*sin(89*t)+loose*.039*sin(t*47))
+ let g=scene==='result'?null:replay(),d=dir(s,4)+camYaw,dist=(track===5?8.67:track===4?7.98:7.48)+v*.019+assist*.32+(trim13.item===7?.67:trim13.item===1||trim13.item===2?.34:0),eye=point(s,x*.964,4.16+(track===6?min(lift29*.88,2.45):min(lift29*.52,.85))-kick+shake*sin(89*t)+loose*.039*sin(t*47))
  eye[0]-=sin(d)*dist;eye[2]-=cos(d)*dist;eye[1]-=slope(s)*dist;eye[0]+=shake*sin(t*76)
  let menu=scene==='home',pitch11=(track===5?.251:track===4?.336:.373)-slope(s)*.88
  if(film){
