@@ -1321,7 +1321,7 @@ precision highp float;
 uniform float longScale;
 varying vec3 col,local,wp,model;uniform float showroom,vehicle,theme;
 varying float dist;
-uniform float ghost,ratio,clock,mud,weather7,nitrous;uniform sampler2D cover;
+uniform float ghost,ratio,clock,mud,weather7,nitrous,fireTime24;uniform vec3 fireLight24;uniform sampler2D cover;
 float hash(vec2 p){
  vec3 r=fract(vec3(p.xyx)*.1031);r+=dot(r,r.yzx+33.33);return fract((r.x+r.y)*r.z);
 }
@@ -1380,6 +1380,35 @@ vec3 lightSurface(vec3 albedo,vec3 n,vec3 V,float rough,float occl,float lit,flo
 bool matID(vec3 c){return distance(col*255.,c)<1.1;}
 
 void main(){
+ // Motor en llamas: volumen aparente con máscaras suaves, sin texturas ni bloom externo.
+ if(vehicle>1.34&&vehicle<1.40){
+  float h=col.g,u=(col.r-.5)*2.,seed=col.b;
+  if(seed>1.5){
+   float glow=max(0.,1.-length(vec2(u,(h-.5)*2.)));
+   float heat=seed-2.;
+   gl_FragColor=vec4(mix(vec3(1.,.19,.018),vec3(1.,.91,.55),heat),glow*glow*(ghost>.0?.63:.96));return;
+  }
+  float time=fireTime24;
+  float n=noise(vec2(u*2.8+seed*17.,h*4.8-time*3.6));
+  float detail=noise(vec2(u*6.2+seed*31.+n*.7,h*10.5-time*6.2));
+  float flow=.65*n+.35*detail;
+  float curl=(.30*sin(h*8.-time*5.+seed*21.)+.83*(n-.5)+.25*(detail-.5))*h;
+  float r=abs(u-curl+(detail-.5)*.14*h);
+  float width=(.76*pow(max(.0,1.-h),.75)+.025)*(.64+.68*n);
+  float edge=1.-smoothstep(width*.68,width+.13,r);
+  float tip=1.-smoothstep(.57+.28*n,.91+.09*n,h);
+  float foot=smoothstep(-.04,.13,h);
+  float outer=exp(-r*r/(width*width+.04)*2.1)*tip*foot;
+  float body=edge*tip*foot;
+  float heat=clamp((1.-r/(width+.08))*(1.-.43*h)+.55*(flow-.30),0.,1.);
+  vec3 flame=mix(vec3(1.,.10,.009),vec3(1.,.65,.055),smoothstep(.03,.58,heat));
+  flame=mix(flame,vec3(1.,.96,.58),smoothstep(.45,.81,heat));
+  flame=mix(flame,vec3(1.,1.,.90),smoothstep(.69,.94,heat)*(.65+.35*flow));
+  float gaps=smoothstep(.20,.46,flow+.19*(1.-h));
+  float a=(body*(.43+.57*gaps)+outer*.20)*(.94+.06*sin(time*14.+seed*53.));
+  if(ghost>.0){a*=.64;flame=mix(flame,vec3(1.,.60,.29),.16);}
+  gl_FragColor=vec4(flame,clamp(a,0.,1.));return;
+ }
  if(vehicle>1.41&&vehicle<1.49){
   gl_FragColor=vec4(col*(ghost>.0?1.08:1.35),ghost>.0?.56:.82);return;
  }
@@ -1809,6 +1838,11 @@ void main(){
  vec3 beacon=mix(vec3(1.,.015,.01),vec3(.01,.19,1.),flash);
  if(model.y>1.84)a=(step(.0,model.x)==flash)?beacon*2.+.25:beacon*.25;
  else a+=beacon*max(.0,model.y-.85)*.65;
+ }
+ if(vehicle==1.&&fireLight24.z>0.){
+  vec3 delta=vec3(model.x*.89,(model.y-fireLight24.y)*.84,(model.z-fireLight24.x)*.66);
+  float amount=fireLight24.z/(1.+dot(delta,delta)*4.3);
+  a+=vec3(1.,.33,.035)*amount*(.48+.52*night)*(.39+.61*max(normal.y,0.));
  }
  if(ghost>.0){vec3 spectral=mix(vec3(.03,.69,.94),vec3(.8,1.,1.),col.b);a=vehicle>1.05&&vehicle<1.15?mix(a,spectral,.56):spectral;a+=.09*sin(gl_FragCoord.y*2.);}
  gl_FragColor=vec4(a,vehicle>1.5?.18:(ghost>.0?.49:1.));
@@ -3377,16 +3411,6 @@ function ride13(kit=trim13,carModel=model,replaySpeed=null,replayLean=0,spectral
    for(let k of [-1,1])beam([k*.17,yy+.02,zz],[dx+k*.16,yy+.21,zz],.018,tan)
   }
  }
- if(trim13.fire){
-  const zFire=model===20||model===22?-1.44*sz:.99*sz;
-  const yFire=f1?.62:1.08;
-  for(let i=0;i<(mobileGPU?6:10);i++){
-   let px=(i%3-1)*.19,ph=(T*(2.4+i*.09)+i*.37)%1;
-   let a=[px,yFire,zFire],b=[px+.13*sin(i*7+T*13),yFire+.21+ph*.63,zFire-.28*ph-.36*air];
-   beam(a,b,.07*(1-ph)+.025,ph<.45?0xffca36:0xff4720);
-   cone(b[0],b[1],b[2],.076*(1-ph)+.018,.19,0xff812a);
-  }
- }
  if(verts.length){
   const mesh=uploadRig23();gl.uniform1f(U('vehicle'),1.1);
   if(spectral){gl.enable(gl.BLEND);gl.depthMask(false);gl.uniform1f(U('ghost'),1)}
@@ -3394,6 +3418,7 @@ function ride13(kit=trim13,carModel=model,replaySpeed=null,replayLean=0,spectral
   if(spectral){gl.uniform1f(U('ghost'),0);gl.depthMask(true);gl.disable(gl.BLEND)}
   gl.uniform1f(U('vehicle'),1);
  }
+ if(trim13.fire)motorFire24(model,T,speed,spectral);
  if(trim13.lightning)electric23(model,T,speed,spectral);
 }
 function uploadRig23(){
@@ -3408,6 +3433,62 @@ function uploadRig23(){
  stream13.set(verts);m.count=verts.length/6;
  gl.bufferSubData(gl.ARRAY_BUFFER,0,stream13.subarray(0,verts.length));verts.length=0;
  return m;
+}
+// Las llamas y brasas comparten el búfer dinámico ya reservado por los accesorios.
+let fireEye24=[0,0,0],fireFacing24=[1,0];
+function motorAnchor24(m){
+ const front=[15,21].includes(m)?false:![10,11,19,20,22].includes(m);
+ const open=m===15||m===21||m===23;
+ return [(front?1.45:m===22?-1.91:-1.36)*fleet[m][3],open?(m===23?.76:.72):(m===12?1.39:.98)];
+}
+function motorFire24(m,T,speed,spectral){
+ const [z0,y0]=motorAnchor24(m),width=fleet[m][2],air=clamp(speed/48,0,1.25);
+ const [rightX,rightZ]=fireFacing24,viewX=-rightZ,viewZ=rightX;
+ const open=m===15||m===21||m===23;
+ const count=mobileGPU?5:7,steps=mobileGPU?4:6;
+ const rev=scene==='race'&&!spectral?clamp(rpm/7200,0,1):.45;
+ const scale=(.99+rev*.28)*(open?.87:1),push=air*(.65+.26*rev);
+ base();
+ // Plumas superpuestas con anchuras, curvas y frecuencias distintas. La más alta nace en el centro.
+ const plumes=[];
+ for(let i=0;i<count;i++){
+  let k=i===0?0:(i%2?1:-1)*Math.ceil(i/2);
+  const x=k*.235*width,z=z0+(i===0?-.10:.15*sin(i*2.2));
+  const h=(i===0?2.33:1.86-.15*abs(k)+.14*sin(i*19))*scale;
+  const w=(i===0?.79:.62-.065*abs(k))*width;
+  plumes.push({i,x,z,h,w,depth:x*viewX+z*viewZ});
+ }
+ plumes.sort((a,b)=>a.depth-b.depth);
+ const ribbon=(p,u,v,seed)=>verts.push(...p,u,v,seed);
+ for(const {i,x,z,h,w} of plumes){
+  let phase=i*2.39;
+  const height=h*(.91+.12*sin(T*8.4+phase)+.055*sin(T*14.1-phase));
+  const point=(u,j)=>{
+   let q=j/steps,spread=w*(.92+.20*q);
+   let sway=.12*sin(T*6.5+phase+q*7.)*q+.10*sin(T*12.+phase-q*5.)*q*q;
+   return [x+sway+rightX*u*spread,y0+q*height,z-push*(q*q+.33*q)+rightZ*u*spread];
+  };
+  const seed=(i+1)*.127;
+  for(let j=0;j<steps;j++){
+   const a=point(-1,j),b=point(1,j),c=point(1,j+1),d=point(-1,j+1);
+   for(const [p,u,v] of [[a,0,j/steps],[b,1,j/steps],[c,1,(j+1)/steps],[a,0,j/steps],[c,1,(j+1)/steps],[d,0,(j+1)/steps]])ribbon(p,u,v,seed);
+  }
+ }
+ // Brasas luminosas, con una trayectoria determinista: sin asignar objetos de partículas persistentes.
+ for(let i=0;i<(mobileGPU?15:28);i++){
+  let phase=(T*(.61+.09*(i%5))+i*.61803398875)%1;
+  let spread=.27+phase*.66;
+  let x=sin(i*123.73)*spread*width+.13*sin(T*4+i)*phase;
+  let y=y0+.26+phase*(2.50+.81*sin(i*32.1))*scale,z=z0+.19*cos(i*23.7)-push*phase*1.8-.31*phase;
+  let size=(.049+.025*(.5+.5*sin(i*42.7)))*(1-.65*phase),tail=size*(1.70+air*2.3);
+  let a=[x-rightX*size,y-tail,z-rightZ*size],b=[x+rightX*size,y-tail,z+rightZ*size],c=[x+rightX*size,y+size,z+rightZ*size],d=[x-rightX*size,y+size,z-rightZ*size];
+  const heat=2.+.97*(1-phase);
+  for(const [p,u,v] of [[a,0,0],[b,1,0],[c,1,1],[a,0,0],[c,1,1],[d,0,1]])ribbon(p,u,v,heat);
+ }
+ const mesh=uploadRig23();
+ gl.uniform1f(U('vehicle'),1.37);gl.uniform1f(U('fireTime24'),T);gl.uniform1f(U('ghost'),spectral?1:0);
+ gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);draw(mesh);
+ gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(U('ghost'),0);gl.uniform1f(U('vehicle'),1);
 }
 function electric23(m,T,speed,spectral){
  // Fewer branches on low-power devices; no additional textures or post-processing.
@@ -4832,6 +4913,14 @@ function replay(){
 function slope(s){return atan2(pos(s+3)[1]-pos(s-3)[1],6)}
 function auto(d,u,w,speed,lean,ghost,lift=0,pitch7=0){
  let meshCar=ghost&&ghostCar?ghostCar:car;gl.uniform1f(U("longScale"),fleet[ghost?ghostModel:model][3])
+ const look24=ghost?ghostTrim23:trim13,m24=ghost?ghostModel:model;
+ if(look24.fire){
+  const o=point(d,u,.049+lift),a=dir(d)+w,dx=fireEye24[0]-o[0],dz=fireEye24[2]-o[2];
+  const lx=cos(a)*dx-sin(a)*dz,lz=sin(a)*dx+cos(a)*dz,L=hypot(lx,lz)||1;
+  fireFacing24=[lz/L,-lx/L];
+  const [z0,y0]=motorAnchor24(m24);
+  uni('fireLight24',z0,y0,(.71+.24*sin(animation10*9)+.10*sin(animation10*18.3))*(ghost?.4:1));
+ }else uni('fireLight24',0,0,0);
  uni('origin',...point(d,u,.049));uni('angle',dir(d)+w,slope(d)*cos(w),lean)
  if(!ghost){
  if(lift>0){uni('origin',...point(d,u,.049+lift));uni('angle',dir(d)+w,pitch7,lean)}
@@ -4841,6 +4930,7 @@ function auto(d,u,w,speed,lean,ghost,lift=0,pitch7=0){
  }else draw(meshCar);
  ride13(trim13,model,null,0,activePower21('powerGhost')&&scene==='race');if(keys.brake||keys.hand)draw(lights);if(boosting)jets()}
  else{if(lift>0){uni('origin',...point(d,u,.049+lift));uni('angle',dir(d)+w,pitch7,lean)}gl.uniform1f(U('vehicle'),1);gl.enable(gl.BLEND);gl.uniform1f(U('ghost'),1);gl.colorMask(false,false,false,false);draw(meshCar);gl.colorMask(true,true,true,true);gl.depthFunc(gl.EQUAL);draw(meshCar);gl.depthFunc(gl.LESS);gl.uniform1f(U('ghost'),0);gl.disable(gl.BLEND);ride13(ghostTrim23,ghostModel,speed,lean,true)}
+ uni('fireLight24',0,0,0);
 }
 let map=$('map').getContext('2d'),mapCache=null,miniAt=-1
 function plan(map,w,h,g,small){
@@ -4933,7 +5023,7 @@ function render(){
  if(b&&!menu&&!film&&fx*(b[fx>0?1:0]-eye[0])+fz*(b[fz>0?3:2]-eye[2])< -12)continue
  draw(c.m)
  }
- draw(mountains);effects()
+ draw(mountains);effects();fireEye24=eye;
  auto(s,x,heading,v,roll,false,airY,airPitch);if(menu)return
  if(film){[s,x,heading,roll,wheelPhase]=saved;drawAir();return}
  if(!red11&&!net.race&&g&&abs(g[1]-s)<170){let actual=cut;cut=g[6]>.5;auto(...g.slice(1,6),true,g[7],g[8]);cut=actual}
@@ -4947,7 +5037,7 @@ function render(){
  soundFrame()
 }
 let view=.57,prevTime=null
-function lenMenu(){if($('home').classList.contains('garaging'))return tab13===1?max(4.7,7.7*canvas.height/canvas.width+1.35):max(trim13.item===7?8.65:trim13.item===1||trim13.item===2?7.65:6.36,(model===12||trim13.item===7?13.9:11.9)*canvas.height/canvas.width+1.33);if(viewH>viewW)return 6.67;return clamp(6.1*1.85*canvas.height/canvas.width,5.35,10.8)}
+function lenMenu(){if($('home').classList.contains('garaging'))return tab13===1?max(4.7,7.7*canvas.height/canvas.width+1.35):max(trim13.item===7?8.65:trim13.item===1||trim13.item===2?7.65:6.36,(model===12||trim13.item===7?13.9:11.9)*canvas.height/canvas.width+1.33)+(trim13.fire?.55:0);if(viewH>viewW)return 6.67;return clamp(6.1*1.85*canvas.height/canvas.width,5.35,10.8)}
 function home(){
  drag=null;resetMotion();$('home').classList.remove('garaging');
  scene='home';started=paused=false;clearInputs();s=29;x=v=vx=t=0;prev=null;prevTime=null;lap=1;view=.57;mixMusic()
