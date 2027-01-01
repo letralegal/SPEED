@@ -808,10 +808,15 @@ body.shopOpen18,body.shopOpen18 #shop18,body.shopOpen18 #shopGrid18{touch-action
 .shopCard18 button{margin-top:auto;border:1px solid #ffe1858c;border-radius:1vmin;background:linear-gradient(#ffde72,#ffb832);color:#251222;padding:1.3vmin .5vmin;font:900 2.1vmin Arial;white-space:normal}
 .shopCard18 button:disabled{background:#292739;color:#a7a6b7;border-color:#ffffff20}#shopStatus18{font:700 2vmin Arial;color:#f4c483;min-height:2.2vmin}
 #options13 *{touch-action:pan-y}#options13{max-height:34vmin;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
-#fx18{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.15vmin;margin:.65vmin 0}
+#fx18{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.15vmin;margin:.65vmin 0}
 #home #fx18 button{--fx:#90e9ff;display:grid;grid-template-columns:5.7vmin 1fr;grid-template-rows:auto auto;align-items:center;column-gap:1vmin;row-gap:.5vmin;min-height:11.4vmin;padding:1.4vmin 1.15vmin;text-align:left;color:#fff;background:linear-gradient(145deg,#38283d,#191725);border:1px solid #ffffff42;border-radius:1.4vmin;box-shadow:none;min-width:0}
 #home #fx18 button[data-fx=fire]{--fx:#ffad57}
 #home #fx18 button[data-fx=lightning]{--fx:#80deff}
+#home #fx18 button[data-fx=fireTrail]{--fx:#ffb061}
+#home #fx18 button{grid-template-columns:4.6vmin 1fr;column-gap:.6vmin;min-height:13vmin;padding:1.1vmin .95vmin}
+#home #fx18 .fxArt23{width:4.6vmin;height:5.6vmin}
+#home #fx18 strong{font-size:2.08vmin}
+#home #fx18 .fxStatus23{font-size:1.75vmin}
 #home #fx18 button[aria-pressed=true]{border-color:var(--fx);background:linear-gradient(135deg,#3a3553,#152a3d);box-shadow:inset 0 0 1.5vmin #ffffff12}
 #home #fx18 button:disabled{opacity:.58;cursor:default}
 #fx18 .fxArt23{grid-row:1/3;display:grid;place-items:center;width:5.7vmin;height:6.1vmin;color:var(--fx);filter:drop-shadow(0 0 .65vmin var(--fx))}
@@ -943,6 +948,7 @@ const products18=[
  ...clubs18.map(([name,mode,a,b,c],i)=>({id:'club'+i,name:'Bandera · '+name,price:15,cat:'flag',item:12+i,colors:[a,b,c],desc:'Bandera animada'})),
  {id:'fire',name:'Motor en llamas',price:60,cat:'fx',icon:'🔥',desc:'Efecto visual permanente'},
  {id:'lightning',name:'Auto envuelto en rayos',price:90,cat:'fx',icon:'ϟ',desc:'Efecto visual permanente'},
+ {id:'fireTrail',name:'Estelas infernales',price:100,cat:'fx',icon:'🔥',desc:'Las dos ruedas traseras dejan estelas de fuego animadas en la pista. Efecto visual sin ventajas de conducción.'},
  ...powers21.map(p=>({...p,cat:'power'}))
 ];
 const sku18=Object.fromEntries(products18.map(p=>[p.id,p]));
@@ -1108,6 +1114,7 @@ function productArt19(p){
  if(p.cat==='car')return carArt18(p);
  if(p.colors){const i=p.item-12,c=p.colors.map(x=>'#'+x.toString(16).padStart(6,'0'));return '<div class="flagArt18" style="background:'+(i===14?'linear-gradient(140deg,#fff 38%,#df1d2c 38% 62%,#fff 62%)':'linear-gradient('+(clubs18[i][1]==='v'?90:180)+'deg,'+c[0]+' 0 33%,'+c[1]+' 33% 66%,'+c[2]+' 66% 100%)')+'"><b>'+clubCodes18[i]+'</b></div>'}
  if(p.cat==='power')return '<span class="powerArt21" style="--pc:'+p.color+'">'+powerGlyph22(p.id)+'</span>';
+ if(p.id==='fireTrail')return fxGlyph23.fireTrail;
  if(p.id==='roof30')return '<span class="basketArt19" aria-hidden="true"><i></i><b></b></span>';
  return p.icon;
 }
@@ -1134,7 +1141,7 @@ function drawShop18(){
 function garageItems18(){
  if(!$('options13'))return;
  for(const b of $('options13').children)b.hidden=!itemAllowed18(Number(b.dataset.item||0));
- for(const id of ['fire','lightning']){
+ for(const id of ['fire','lightning','fireTrail']){
   let b=$('fx18'+id);if(!b)continue;
   const owned=has18(id),active=owned&&!!trim13[id];b.hidden=false;b.disabled=!owned;
   b.setAttribute('aria-pressed',String(active));
@@ -1381,6 +1388,38 @@ bool matID(vec3 c){return distance(col*255.,c)<1.1;}
 
 void main(){
  // Motor en llamas: volumen aparente con máscaras suaves, sin texturas ni bloom externo.
+ if(vehicle>1.51&&vehicle<1.57){
+  float h=col.g,u=(col.r-.5)*2.,kind=floor(col.b*.5);
+  float fade=clamp(col.b-kind*2.,0.,1.);
+  float time=fireTime24;
+  vec2 uv=vec2(model.x*.81+model.z*.57,model.z*.73-model.x*.41);
+  float n=noise(uv*3.4+vec2(h*3.7,-time*4.7));
+  float f=noise(uv*6.6+vec2(time*.9,-time*7.2+h*6.));
+  float turbulence=n*.66+f*.34;
+  if(kind<.5){
+   float band=abs(u+(n-.5)*.28+(f-.5)*.13);
+   float hot=1.-smoothstep(.06,.38+.21*n,band);
+   float aura=1.-smoothstep(.14,1.,band);
+   vec3 c=mix(vec3(.96,.17,.014),vec3(1.,.81,.19),hot);
+   c=mix(c,vec3(1.,.98,.72),hot*hot*.82);
+   gl_FragColor=vec4(c,fade*aura*(.38+.60*turbulence));return;
+  }
+  if(kind>2.5){
+   float r=length(vec2(u,(h-.5)*2.));
+   float a=1.-smoothstep(.08,1.,r);
+   gl_FragColor=vec4(vec3(1.,.63+.30*(1.-r),.13+.35*(1.-r)),fade*a*a);return;
+  }
+  float top=.40+.60*turbulence;
+  float edge=1.-smoothstep(top*.57,top,h);
+  float r=abs(u+(n-.5)*.65*h+sin(h*8.-time*5.+uv.x)*h*.23);
+  float width=(.77*pow(max(0.,1.-h),.77)+.06)*(.73+.46*f);
+  float across=kind>1.5?1.-smoothstep(width*.52,width+.15,r):1.;
+  float flicker=smoothstep(.12,.55,turbulence+.14*(1.-h));
+  float heat=clamp(1.-h*.82+(turbulence-.40)*.33-(kind>1.5?r*.30:0.),0.,1.);
+  vec3 c=mix(vec3(1.,.12,.008),vec3(1.,.66,.035),smoothstep(.07,.76,heat));
+  c=mix(c,vec3(1.,.96,.64),smoothstep(.73,1.,heat));
+  gl_FragColor=vec4(c,fade*edge*across*(.51+.47*flicker));return;
+ }
  if(vehicle>1.34&&vehicle<1.40){
   float h=col.g,u=(col.r-.5)*2.,seed=col.b;
   if(seed>1.5){
@@ -3047,12 +3086,12 @@ function jets(){
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(U('vehicle'),1)
 }
 
-let trim13={},tab13=0,ghostTrim23={item:0,fire:false,lightning:false}
+let trim13={},tab13=0,ghostTrim23={item:0,fire:false,lightning:false,fireTrail:false}
 function ghostLook23(kit){
- return {item:Number.isInteger(kit?.item)&&kit.item>=0&&kit.item<=30?kit.item:0,fire:kit?.fire===true,lightning:kit?.lightning===true};
+ return {item:Number.isInteger(kit?.item)&&kit.item>=0&&kit.item<=30?kit.item:0,fire:kit?.fire===true,lightning:kit?.lightning===true,fireTrail:kit?.fireTrail===true};
 }
 function loadGhostLook23(path){
- ghostTrim23=ghostLook23(path?.[0]?.[9]);resetGhostRig23();
+ ghostTrim23=ghostLook23(path?.[0]?.[9]);resetGhostRig23();resetTracks26(ghostTracks26);
 }
 function plate13(text,z,y){
  const black=0x09111d
@@ -3436,6 +3475,116 @@ function uploadRig23(){
 }
 // Las llamas y brasas comparten el búfer dinámico ya reservado por los accesorios.
 let fireEye24=[0,0,0],fireFacing24=[1,0];
+// Estelas infernales. Dos trayectorias de contacto independientes, en coordenadas del mapa.
+const playerTracks26={points:[],last:null},ghostTracks26={points:[],last:null};
+function resetTracks26(r){r.points.length=0;r.last=null}
+function wheels26(m,d,u,w,preview=false){
+ const sx=fleet[m][2],sz=fleet[m][3],L=-1.43*sz;
+ const spread=1.00*sx,angle=dir(d)+w;
+ const center=point(d,u,.09);
+ return [-1,1].map(k=>{
+  const dx=k*spread,ds=d+L*cos(w)-dx*sin(w),du=u+dx*cos(w)+L*sin(w);
+  return preview?[center[0]+dx*cos(angle)+L*sin(angle),point(ds,du,.095)[1],center[2]-dx*sin(angle)+L*cos(angle)]:point(ds,du,.095);
+ });
+}
+function pushTracks26(r,m,d,u,w,speed,lift,T,lane){
+ // No hay huellas en el aire ni una línea que una los extremos de una teletransportación.
+ while(r.points.length&&(T-r.points[0].at>1.18||r.points.length>(mobileGPU?23:33)))r.points.shift();
+ if(speed<.7||lift>.13){r.last=null;return}
+ const p=wheels26(m,d,u,w),last=r.last,dx=last?d-last.d:0,dt=last?T-last.at:0;
+ const gap=last?hypot(p[0][0]-last.p[0][0],p[0][2]-last.p[0][2]):0;
+ if(!last||dt>.38||lane!==last.lane||gap>max(13,(speed+6)*max(dt,.025)*2.2)||abs(dx)>35){
+  const next={p,at:T,d,u,w,lane,head:true};r.points.push(next);r.last=next;return;
+ }
+ // Muestreo por distancia, no por FPS. Interpola los puntos con la curvatura real de la pista.
+ const step=mobileGPU?1.18:.87;
+ if(gap<step&&dt<.12)return;
+ const count=min(10,max(1,Math.ceil(gap/step)));
+ let dw=atan2(sin(w-last.w),cos(w-last.w));
+ for(let i=1;i<=count;i++){
+  const f=i/count,ds=mix(last.d,d,f),us=mix(last.u,u,f),ws=last.w+f*dw;
+  const next={p:i===count?p:wheels26(m,ds,us,ws),at:mix(last.at,T,f),d:ds,u:us,w:ws,lane,head:false};
+  r.points.push(next);r.last=next;
+ }
+ while(r.points.length>(mobileGPU?23:33))r.points.shift();
+}
+function fireTracks26(g,menu,film){
+ const T=animation10;
+ let sets=[];
+ if(trim13.fireTrail){
+  if(menu){
+   const p=wheels26(model,s,x,heading,true),a=dir(s)+heading,pts=[];
+   for(let i=6;i>=0;i--){
+    const q=i*.59;
+    pts.push({at:T-i*.105,head:i===6,p:p.map(([X,Y,Z])=>[X-q*sin(a),Y-q*slope(s),Z-q*cos(a)])});
+   }
+   sets.push({points:pts,preview:true,ghost:false});
+  }else{
+   pushTracks26(playerTracks26,model,s,x,heading,film?finishSpeed*.3:v+reverse,airY,T,cut);
+   sets.push({points:playerTracks26.points,ghost:false});
+  }
+ }else resetTracks26(playerTracks26);
+ const canGhost=!menu&&!film&&!red11&&!net.race&&ghostTrim23.fireTrail&&g&&abs(g[1]-s)<90;
+ if(canGhost){
+  const actual=cut;cut=g[6]>.5;
+  try{pushTracks26(ghostTracks26,ghostModel,g[1],g[2],g[3],g[4],g[7]||0,T,cut)}finally{cut=actual}
+  sets.push({points:ghostTracks26.points,ghost:true});
+ }else resetTracks26(ghostTracks26);
+ if(!sets.length)return;
+ base();
+ const emit=(p,u,h,k,fade)=>verts.push(...p,u,h,k*2+min(.999,fade));
+ function surface(a,b,c,d,kind,alpha,beta){
+  for(const [p,u,h,f] of [[a,0,0,alpha],[b,1,0,alpha],[c,1,1,beta],[a,0,0,alpha],[c,1,1,beta],[d,0,1,beta]])emit(p,u,h,kind,f)
+ }
+ for(const {points,ghost,preview} of sets){
+  for(let side=0;side<2;side++){
+   for(let i=1;i<points.length;i++){
+    const A=points[i-1],B=points[i];if(B.head)continue;
+    const a=A.p[side],b=B.p[side],dx=b[0]-a[0],dz=b[2]-a[2],L=hypot(dx,dz);
+    if(L<.025||L>4.9)continue;
+    const fade=p=>clamp(1-(T-p.at)/1.18,0,1)*(ghost?.57:1);
+    const fa=fade(A),fb=fade(B);if(max(fa,fb)<.015)continue;
+    const nx=dz/L,nz=-dx/L;
+    const off=(p,w,y=0)=>[p[0]+nx*w,p[1]+y,p[2]+nz*w];
+    const wa=.23+.13*fa,wb=.23+.13*fb;
+    // Emissive road ribbon. UV across the width, plus age per endpoint.
+    const a0=off(a,-wa),a1=off(a,wa),b0=off(b,-wb),b1=off(b,wb);
+    for(const [p,u,f] of [[a0,0,fa],[a1,1,fa],[b1,1,fb],[a0,0,fa],[b1,1,fb],[b0,0,fb]])emit(p,u,0,0,f);
+    // Two intersecting flame sheets, so they remain visible from the chase camera.
+    const H1=(.57+.23*sin(T*10+A.d*2.7+side*3.4))*(.33+.67*fa),H2=(.61+.26*sin(T*11+B.d*2.2+side*2.9))*(.33+.67*fb);
+    const aa=off(a,0,.018),bb=off(b,0,.018),at=off(a,.06*sin(T*5+i),H1),bt=off(b,.08*sin(T*5+i+1),H2);
+    for(const [p,h,f] of [[aa,0,fa],[bb,0,fb],[bt,1,fb],[aa,0,fa],[bt,1,fb],[at,1,fa]])emit(p,.5,h,1,f);
+    const mid=a.map((q,j)=>mix(q,b[j],.32+.2*sin(B.d*5.7))),w=.26+.14*fb,H=max(.29,H2)*1.35;
+    // Irregular flame tongues leaning back at the wheel, with a handful of rising embers.
+    const lo=off(mid,-w,.015),ro=off(mid,w,.015),hi=off(mid,w*.77,H),li=off(mid,-w*.77,H);
+    const drift=.13+.09*sin(B.d*2.7+side);
+    for(const p of [hi,li]){p[0]-=dx/L*drift;p[2]-=dz/L*drift}
+    surface(lo,ro,hi,li,2,(fa+fb)*.5,(fa+fb)*.5);
+    // Extra smaller, offset tongues fill the gaps between the main flames.
+    if(L>.47){
+     const q=a.map((v,j)=>mix(v,b[j],.77+.09*sin(A.d*8.2+side)));
+     const fw=w*.83,fh=H*(.62+.18*sin(T*7+B.d*5.1));
+     const l=off(q,-fw,.012),r=off(q,fw,.012),topR=off(q,fw*.83,fh),topL=off(q,-fw*.83,fh);
+     for(const p of [topR,topL]){p[0]-=dx/L*.12;p[2]-=dz/L*.12}
+     surface(l,r,topR,topL,2,fb*.85,fb*.85);
+    }
+    if((i+side)%2===0){
+     const phase=(T*(1.6+.13*side)+B.d*.471)%1,r=.034+.019*(1-phase),height=.22+phase*.84;
+     const P=off(mid,.19*sin(B.d*9.2)*phase,height);P[0]-=dx/L*phase*.35;P[2]-=dz/L*phase*.35;
+     const sa=off(P,-r,-r*1.6),sb=off(P,r,-r*1.6),sc=off(P,r,r),sd=off(P,-r,r);
+     const brightness=(fa+fb)*.5*(1-phase)*.91;
+     surface(sa,sb,sc,sd,3,brightness,brightness);
+    }
+   }
+  }
+ }
+ if(!verts.length)return;
+ const mesh=uploadRig23();
+ uni('origin',0,0,0);uni('angle',0,0,0);
+ gl.uniform1f(U('vehicle'),1.54);gl.uniform1f(U('fireTime24'),T);
+ gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);draw(mesh);
+ gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(U('vehicle'),0);
+}
 function motorAnchor24(m){
  const front=[15,21].includes(m)?false:![10,11,19,20,22].includes(m);
  const open=m===15||m===21||m===23;
@@ -3592,7 +3741,7 @@ function premiumDetails18(p,a,ink,metal,sx,sz){
 
 function makeCar(replica=false){
  const [,stats,sx,sz,H,rearFoot,rearTop,frontTop,frontFoot]=fleet[model]
- if(car&&!replica){trim13={...(player?.kit13?.[model]||{})};if(trim13.item===2)trim13.flag=0;if(!itemAllowed18(trim13.item||0))trim13.item=0;if(!has18('fire'))trim13.fire=false;if(!has18('lightning'))trim13.lightning=false;if(!powerBy21[trim13.power]||!has18(trim13.power))trim13.power=''}
+ if(car&&!replica){trim13={...(player?.kit13?.[model]||{})};if(trim13.item===2)trim13.flag=0;if(!itemAllowed18(trim13.item||0))trim13.item=0;if(!has18('fire'))trim13.fire=false;if(!has18('lightning'))trim13.lightning=false;if(!has18('fireTrail'))trim13.fireTrail=false;if(!powerBy21[trim13.power]||!has18(trim13.power))trim13.power=''}
  if(car&&!replica)for(let m of [car,lights])gl.deleteBuffer(m.buf)
  const open18=model===15||model===21||model===23;
  const style=fleet[model][9]??model,extra=fleet[model][10]||''
@@ -4752,7 +4901,7 @@ function drawPower21(eye,d,pitch){
  g.restore()
 }
 function resetMotion(){
- resetPower21();resetRig13()
+ resetPower21();resetRig13();resetTracks26(playerTracks26);resetTracks26(ghostTracks26)
  red11=smoke11=showGo11=0;stage11()
  miniAt=-1
  bolt=null;boltDue=slowEnd=pursuitEnd=0;thunderAt=Infinity
@@ -5023,7 +5172,7 @@ function render(){
  if(b&&!menu&&!film&&fx*(b[fx>0?1:0]-eye[0])+fz*(b[fz>0?3:2]-eye[2])< -12)continue
  draw(c.m)
  }
- draw(mountains);effects();fireEye24=eye;
+ draw(mountains);effects();fireEye24=eye;fireTracks26(g,menu,film);
  auto(s,x,heading,v,roll,false,airY,airPitch);if(menu)return
  if(film){[s,x,heading,roll,wheelPhase]=saved;drawAir();return}
  if(!red11&&!net.race&&g&&abs(g[1]-s)<170){let actual=cut;cut=g[6]>.5;auto(...g.slice(1,6),true,g[7],g[8]);cut=actual}
@@ -5105,10 +5254,11 @@ for(const [index,label] of tools13.entries()){
 nations13.forEach(([label],i)=>$('country13').add(new Option(label,i)))
 const fx18=$('fx18');
 const fxGlyph23={
+ fireTrail:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 19h10l5 15-5 14L5 61l3-21-4-9Zm36 0h10l5 12-4 9 3 21-14-13-5-14Z" fill="#e74717"/><path d="m14 22 5 15-4 11-5 7 3-15-3-9Zm36 0 4 9-3 9 3 15-5-7-4-11Z" fill="#ffae36"/><path d="M11 19h9v12h-9zm33 0h9v12h-9z" fill="#1b1824" stroke="#9b92a7" stroke-width="2"/><path d="M17 17 22 7h20l5 10v12l-7 4H24l-7-4Z" fill="#b9c4d2" stroke="#fff3df" stroke-width="1.6"/><path d="m24 12-3 6h22l-3-6Z" fill="#2b4158"/><path d="M12 37l3 6-5 9m42-15-3 6 5 9" stroke="#fff4c7" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>',
  fire:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M35 4c7 15 3 17 6 24 4-2 6-6 7-10 8 10 12 20 7 31-5 10-13 13-23 13C17 62 7 53 9 39 10 29 18 23 20 13c5 4 7 9 7 13 5-7 8-13 8-22Z" fill="#ff773b"/><path d="M33 26c7 10 1 15 6 19l5-8c5 13-2 21-12 21S18 49 24 39l3 7Z" fill="#ffcf66"/><path d="M33 42c6 8 5 14 0 14-5 0-7-6 0-14Z" fill="#fff4be"/></svg>',
  lightning:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M38 3 11 35h20l-5 26 29-36H35Z" stroke="#8ad7ff" stroke-width="5.3" stroke-linejoin="round" fill="#5a6dff"/><path d="M38 3 11 35h20l-5 26 29-36H35Z" stroke="#d9faff" stroke-width="2" stroke-linejoin="round" fill="#bbecff"/><path d="m8 12 10 5-9 6 12 3m38 15-9 4 8 6-13 7" stroke="#7beaff" stroke-width="2.3" fill="none" stroke-linejoin="round"/></svg>'
 };
-for(const [id,label] of [['fire','Motor en llamas'],['lightning','Auto envuelto en rayos']]){
+for(const [id,label] of [['fire','Motor en llamas'],['lightning','Auto envuelto en rayos'],['fireTrail','Estelas infernales']]){
  const b=document.createElement('button');b.id='fx18'+id;b.dataset.fx=id;
  b.innerHTML='<span class="fxArt23">'+fxGlyph23[id]+'</span><strong>'+label+'</strong><span class="fxStatus23"></span>';
  b.onclick=()=>{if(has18(id)){setTrim13({[id]:!trim13[id]});resetRig13();garageItems18();render()}};
