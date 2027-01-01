@@ -946,7 +946,7 @@ const products18=[
  ...[['Rinoceronte',30,'🦏'],['Tiburón',30,'🦈'],['Cactus',10,'🌵'],['Balón de fútbol',10,'⚽']].map(([name,price,icon],i)=>({id:'roof'+(8+i),name,price,icon,cat:'roof',item:8+i,desc:'Accesorio de techo'})),
  {id:'roof30',name:'Balón de básquet',price:10,cat:'roof',item:30,icon:'🏀',desc:'Accesorio de techo · balón animado'},
  ...clubs18.map(([name,mode,a,b,c],i)=>({id:'club'+i,name:'Bandera · '+name,price:15,cat:'flag',item:12+i,colors:[a,b,c],desc:'Bandera animada'})),
- {id:'fire',name:'Motor en llamas',price:60,cat:'fx',icon:'🔥',desc:'Efecto visual permanente'},
+ {id:'fire',name:'Fuego en la carrocería',price:60,cat:'fx',icon:'🔥',desc:'Llamas y brasas animadas sobre la parte trasera de cualquier vehículo.'},
  {id:'lightning',name:'Auto envuelto en rayos',price:90,cat:'fx',icon:'ϟ',desc:'Efecto visual permanente'},
  {id:'fireTrail',name:'Estelas infernales',price:100,cat:'fx',icon:'🔥',desc:'Las dos ruedas traseras dejan estelas de fuego animadas en la pista. Efecto visual sin ventajas de conducción.'},
  ...powers21.map(p=>({...p,cat:'power'}))
@@ -1387,7 +1387,7 @@ vec3 lightSurface(vec3 albedo,vec3 n,vec3 V,float rough,float occl,float lit,flo
 bool matID(vec3 c){return distance(col*255.,c)<1.1;}
 
 void main(){
- // Motor en llamas: volumen aparente con máscaras suaves, sin texturas ni bloom externo.
+ // Fuego en la carrocería: volumen aparente con máscaras suaves, sin texturas ni bloom externo.
  if(vehicle>1.51&&vehicle<1.57){
   float h=col.g,u=(col.r-.5)*2.,kind=floor(col.b*.5);
   float fade=clamp(col.b-kind*2.,0.,1.);
@@ -3586,9 +3586,10 @@ function fireTracks26(g,menu,film){
  gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(U('vehicle'),0);
 }
 function motorAnchor24(m){
- const front=[15,21].includes(m)?false:![10,11,19,20,22].includes(m);
+ // Efecto decorativo de carrocería, siempre por detrás del habitáculo.
+ // El anclaje negativo queda en la zona trasera incluso si el motor real es delantero.
  const open=m===15||m===21||m===23;
- return [(front?1.45:m===22?-1.91:-1.36)*fleet[m][3],open?(m===23?.76:.72):(m===12?1.39:.98)];
+ return [(open?-1.80:-2.03)*fleet[m][3],open?.84:.98];
 }
 function motorFire24(m,T,speed,spectral){
  const [z0,y0]=motorAnchor24(m),width=fleet[m][2],air=clamp(speed/48,0,1.25);
@@ -5258,7 +5259,7 @@ const fxGlyph23={
  fire:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M35 4c7 15 3 17 6 24 4-2 6-6 7-10 8 10 12 20 7 31-5 10-13 13-23 13C17 62 7 53 9 39 10 29 18 23 20 13c5 4 7 9 7 13 5-7 8-13 8-22Z" fill="#ff773b"/><path d="M33 26c7 10 1 15 6 19l5-8c5 13-2 21-12 21S18 49 24 39l3 7Z" fill="#ffcf66"/><path d="M33 42c6 8 5 14 0 14-5 0-7-6 0-14Z" fill="#fff4be"/></svg>',
  lightning:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M38 3 11 35h20l-5 26 29-36H35Z" stroke="#8ad7ff" stroke-width="5.3" stroke-linejoin="round" fill="#5a6dff"/><path d="M38 3 11 35h20l-5 26 29-36H35Z" stroke="#d9faff" stroke-width="2" stroke-linejoin="round" fill="#bbecff"/><path d="m8 12 10 5-9 6 12 3m38 15-9 4 8 6-13 7" stroke="#7beaff" stroke-width="2.3" fill="none" stroke-linejoin="round"/></svg>'
 };
-for(const [id,label] of [['fire','Motor en llamas'],['lightning','Auto envuelto en rayos'],['fireTrail','Estelas infernales']]){
+for(const [id,label] of [['fire','Fuego en la carrocería'],['lightning','Auto envuelto en rayos'],['fireTrail','Estelas infernales']]){
  const b=document.createElement('button');b.id='fx18'+id;b.dataset.fx=id;
  b.innerHTML='<span class="fxArt23">'+fxGlyph23[id]+'</span><strong>'+label+'</strong><span class="fxStatus23"></span>';
  b.onclick=()=>{if(has18(id)){setTrim13({[id]:!trim13[id]});resetRig13();garageItems18();render()}};
