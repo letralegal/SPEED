@@ -2619,40 +2619,92 @@ function karkaProfile(q){
  [R*.18,h+.30-.28*n(7)],[R*.46,h-.38-.20*n(8)],[R*.71,h-.84-.28*n(1)],[R*.92,h-1.72-.20*n(2)],
  [R+.14+.36*n(3),3.65+.23*n(4)],[R+.27+.28*n(5),2.06+.33*n(6)],[R+.13+.20*n(7),.88+.21*n(8)],[R,0]];
 }
-// Karkaterra 2.5 km: helicopter chase and one randomized arcade event.
+// Karkaterra: random 2–5 attack encounters over the open segments, never in caves.
 let karkaChase39=null,karkaAtlas39=null;
 function openKarka39(q,margin=0){
- return q>0&&q<N&&!karkaTunnels.some(([a,b])=>q>=a-margin&&q<=b+margin);
+ return q>=0&&q<N&&!karkaTunnels.some(([a,b])=>q>=a-margin&&q<=b+margin);
+}
+function karkaOpenWindows40(){
+ const windows=[];let start=0;
+ for(const [a,b] of karkaTunnels){windows.push([start,a]);start=b}
+ windows.push([start,N]);return windows;
+}
+function karkaWindow40(q){
+ return (karkaChase39?.windows||karkaOpenWindows40()).find(([a,b])=>q>=a&&q<b&&!karkaTunnel(q))||null;
 }
 function newKarka39(){
- // One Bernoulli draw per race; weather independent of the helicopter.
  const rainy=Math.random()<.60;
  const start=Math.floor(Math.random()*1550),span=550+Math.random()*850;
  weatherZones=rainy?[[start,min(N,start+span)]]:[];
- karkaChase39={armed:Math.random()<.40,due:200+Math.random()*1500,shot:false,flight:null,blast:null,shockAt:-99};
+ const total=2+floor(Math.random()*4),windows=karkaOpenWindows40();
+ // One attack early, the remaining encounters distributed through the route,
+ // leaving the final open stretches as reserve in case an opportunity was skipped.
+ const plan=[];
+ for(let i=0;i<total;i++){
+  const index=i===0?0:min(windows.length-2,floor(i*(windows.length-2)/(total-1)+.12+Math.random()*.56));
+  const [a,b]=windows[index];const slack=min(26,(b-a)*.15);
+  plan.push(a+(index===0?18:9)+Math.random()*slack);
+ }
+ karkaChase39={total,plan,windows,launches:0,impacts:0,aim:null,flight:null,blast:null,shockAt:-99,yaw:null,lastAt:-99};
 }
 function heli39(){
- const q=min(N+20,s+24+2.5*sin(t*.47));
- return {q,u:-karkaWidth(q,-1)-4.6-.50*sin(t*.74),h:4.95+.45*sin(t*.70)};
+ const q=min(N+15,s+19+1.7*sin(t*.47));
+ return {q,u:-karkaWidth(q,-1)-4.55-.45*sin(t*.74),h:4.6+.42*sin(t*.70)};
 }
 function targetKarka39(){
- const q=min(N-3,s+max(13,min(25,13+v*.23)));
+ // Visual impact point on the road, several metres in front of the player.
+ const window=karkaWindow40(s),edge=window?window[1]:N;
+ const q=min(edge-3,s+max(13,min(23,13+v*.19)));
  return {q,u:clamp(x*.35,-1.35,1.35),h:.12};
 }
-function updateKarka39(){
- const h=karkaChase39;if(!h)return;
- const target=targetKarka39();
- if(h.armed&&!h.shot&&!h.flight&&s>=h.due&&v>3&&s<N-70&&openKarka39(s,8)&&openKarka39(s+max(45,v*1.22+32),8)&&!karkaTunnels.some(([a,b])=>a>s&&a<s+max(45,v*1.22+32))){
-  const a=heli39();
-  h.flight={at:t,from:point(a.q,a.u,a.h-.55)};
-  powerNotice21('¡HELICÓPTERO!','#ffd195');burst(1250,.20,.16);
+function karkaLook40(aw){
+ const p=point(aw.q,aw.u,aw.h),car=point(s,x,.6);
+ return atan2(car[0]-p[0],car[2]-p[2]);
+}
+const karkaAngle40=(a,b)=>atan2(sin(b-a),cos(b-a));
+function karkaSafe40(duration=.80){
+ const window=karkaWindow40(s);
+ if(!window||s<2||!openKarka39(s,1))return false;
+ const aw=heli39(),next=s+max(13,min(23,13+v*.19));
+ // Allow enough open roadway for the short turn, flight and impact; an interrupted
+ // encounter automatically waits for a later open segment.
+ return openKarka39(aw.q,1)&&openKarka39(next,2)&&window[1]-s>max(28,max(6,v)*duration+24);
+}
+function karkaDue40(h){
+ if(h.launches>=h.total)return Infinity;
+ // Recover missed opportunities after reverses, short-cuts or a teleport. Keep the
+ // planned distance as the normal rhythm; the later windows serve as reserve.
+ const windows=h.windows,window=karkaWindow40(s);
+ const remaining=windows.filter(([a,b])=>b>s+42).length;
+ const planned=h.plan[h.launches];
+ return h.total-h.launches>=remaining&&window?min(planned,window[0]+8):planned;
+}
+function updateKarka39(dt=1/120){
+ const h=karkaChase39;if(!h||!started||red11>0||scene!=='race')return;
+ const aw=heli39(),look=karkaLook40(aw),cruise=dir(aw.q),target=targetKarka39();
+ if(h.yaw===null)h.yaw=cruise;
+ const aiming=!!(h.aim||h.flight);
+ const desired=aiming?look:cruise;
+ h.yaw+=karkaAngle40(h.yaw,desired)*min(1,dt*(aiming?15:5.2));
+ if(!h.aim&&!h.flight&&h.launches<h.total&&s>=karkaDue40(h)&&t-h.lastAt>.30&&karkaSafe40(.87)){
+  h.aim={at:t};
+ }
+ if(h.aim){
+  if(!karkaSafe40(.56)){h.aim=null}
+  else if(t-h.aim.at>=.22&&abs(karkaAngle40(h.yaw,look))<.24){
+   // The depicted helicopter must face the car before launch.
+   h.yaw=look;const p=point(aw.q,aw.u,aw.h-.38),a=h.yaw;
+   h.flight={at:t,from:[p[0]+sin(a)*1.4,p[1],p[2]+cos(a)*1.4]};
+   h.aim=null;h.launches++;h.lastAt=t;
+   powerNotice21('¡HELICÓPTERO!','#ffd195');burst(1250,.20,.16);
+  }
  }
  if(h.flight){
-  // Nunca se impacta dentro de un túnel ni se impacta sobre el coche.
-  if(s>=N-27||!openKarka39(s,1)||!openKarka39(target.q,2)){
-   h.flight=null;h.due=s+40;
-  }else if(t-h.flight.at>=.84){
-   h.flight=null;h.shot=true;h.blast={at:t,q:target.q,u:target.u};h.shockAt=t;
+  if(!openKarka39(s,1)||!openKarka39(target.q,1)||target.q-s<11){
+   // A pilot entering a cave remains protected, even during a projectile animation.
+   h.flight=null;h.lastAt=t;
+  }else if(t-h.flight.at>=.56){
+   h.flight=null;h.impacts++;h.lastAt=t;h.blast={at:t,q:target.q,u:target.u};h.shockAt=t;
    shake=max(shake,.13);kick=max(kick,.07);
    powerNotice21('ONDA DE CHOQUE','#ffca83');burst(1250,.42,.46);burst(160,.66,.51);
   }
@@ -2665,48 +2717,67 @@ function wobbleKarka39(){
  return a>=0&&a<.87?sin(a*26)*Math.exp(-a*3.5):0;
 }
 function drawKarkaChase39(){
- if(!karkaChase39)return;
+ if(!karkaChase39||!started||red11>0)return;
  const h=karkaChase39,T=t,aw=heli39();
- // Chaser remains beside the canyon even while the cave hides it from the player.
+ // Original stylized military helicopter. It stays over the canyon, outside the caves.
  if(openKarka39(aw.q,0)){
-  place(aw.q,aw.u,aw.h);
-  const dark=0x51636b,grey=0xb2b3a6,black=0x263440,glass=0x577e93,red=0xe86c49;
-  let sections=[[-1.65,.36,.30],[-1.12,.73,.59],[.20,.84,.83],[1.04,.73,.70],[1.68,.36,.28]];
-  const ring=([z,w,v],j)=>[w*sin(j*PI/6),v*cos(j*PI/6),z];
+  const origin=point(aw.q,aw.u,aw.h),angle=h.yaw===null?dir(aw.q):h.yaw;
+  base(...origin,angle);
+  const dark=0x303e32,olive=0x657a49,light=0x8b9a67,black=0x222b2d,glass=0x567780,tip=0xb7b49a;
+  // Armoured fuselage, raised cockpit and long tapering rear boom.
+  const sections=[[-2.05,.27,.26,-.05],[-1.48,.62,.50,.00],[-.45,.67,.73,.04],[.38,.56,.68,.12],[1.28,.49,.50,.02],[1.91,.30,.23,-.14]];
+  const ring=([z,w,v,y],j)=>[w*sin(j*PI/6),y+v*cos(j*PI/6),z];
   for(let i=0;i<sections.length-1;i++)for(let j=0;j<12;j++){
-   const c=i>=2&&j>=1&&j<=4||i>=2&&j>=8&&j<=11?glass:i===1&&j>=2&&j<=3||i===1&&j>=9&&j<=10?glass:grey;
-   quad(ring(sections[i],j),ring(sections[i],j+1),ring(sections[i+1],j+1),ring(sections[i+1],j),c,.83+.17*cos(j*PI/6));
+   const cockpit=i>=2&&i<=4&&(j===0||j===1||j===10||j===11);
+   quad(ring(sections[i],j),ring(sections[i],j+1),ring(sections[i+1],j+1),ring(sections[i+1],j),cockpit?glass:j>=4&&j<=7?dark:olive,.86+.15*cos(j*PI/6));
   }
-  for(let j=0;j<12;j++){tri([0,0,1.77],ring(sections[4],j),ring(sections[4],j+1),glass);tri([0,0,-1.7],ring(sections[0],j),ring(sections[0],j+1),dark)}
-  box(0,.56,-.42,1.16,.40,1.40,dark,.78);
-  beam([0,-.02,-1.26],[0,.15,-3.80],.18,dark);
-  quad([0,.10,-3.66],[0,1.02,-4.0],[0,.86,-3.45],[0,.05,-3.14],grey);
-  box(0,.16,-3.10,1.48,.085,.34,grey);
+  for(let j=0;j<12;j++){tri([0,-.10,2.03],ring(sections[5],j),ring(sections[5],j+1),j>=4&&j<=7?dark:olive);tri([0,0,-2.05],ring(sections[0],j),ring(sections[0],j+1),dark)}
+  // Cockpit glazing reinforced with angular frame members.
   for(let k of [-1,1]){
-   beam([k*.59,-.36,-.90],[k*.86,-.92,-.78],.065,dark);
-   beam([k*.59,-.36,.94],[k*.86,-.92,.86],.065,dark);
-   beam([k*.86,-.92,-1.38],[k*.86,-.92,1.38],.076,black);
-   beam([k*.86,-.92,1.38],[k*.86,-.75,1.62],.076,black);
-   box(k*.76,-.09,-.24,.075,.13,.33,red);
+   quad([k*.25,.47,1.24],[k*.44,.35,.80],[k*.50,.38,.27],[k*.27,.73,.35],glass,.94);
+   beam([k*.29,.73,.33],[k*.46,.37,.85],.035,dark);
+   beam([k*.25,.46,1.24],[k*.42,.34,.79],.032,dark);
   }
-  box(0,.95,-.14,.14,.51,.14,black);
+  box(0,.79,-.70,1.12,.29,1.23,dark,.76);
+  for(let k of [-1,1]){
+   box(k*.50,.53,-.73,.38,.39,1.22,olive,.8);
+   box(k*.53,.51,-1.35,.29,.22,.07,black);
+   // Short stub wings and stylized arcade rocket nacelles.
+   const A=[k*.42,.04,-.39],B=[k*1.62,-.13,-.64],C=[k*1.53,-.14,.19],D=[k*.42,.04,.57];
+   quad(A,B,C,D,olive);quad([A[0],A[1]-.09,A[2]],[D[0],D[1]-.09,D[2]],[C[0],C[1]-.09,C[2]],[B[0],B[1]-.09,B[2]],dark);
+   box(k*1.12,-.31,-.03,.34,.31,.77,dark,.92);
+   box(k*1.12,-.30,.38,.30,.24,.055,black);
+   box(k*1.57,-.29,-.06,.20,.20,.65,olive,.92);
+   box(k*1.57,-.29,.27,.17,.16,.05,tip);
+   beam([k*.44,-.42,-.83],[k*.76,-.84,-.92],.058,black);
+   beam([k*.44,-.42,.92],[k*.76,-.84,.83],.058,black);
+   beam([k*.76,-.84,-1.20],[k*.76,-.84,1.27],.065,black);
+   beam([k*.76,-.84,1.27],[k*.76,-.70,1.48],.065,black);
+   box(k*.656,-.01,-.40,.045,.13,.32,light);
+   box(k*.654,-.02,-.47,.046,.078,.06,0x8b493b);
+  }
+  beam([0,-.04,-1.72],[0,.17,-4.27],.20,olive);
+  quad([0,.15,-4.08],[0,1.25,-4.42],[0,1.01,-3.76],[0,.06,-3.50],olive);
+  box(0,.25,-3.66,1.65,.085,.39,olive);
+  box(0,-.42,1.30,.32,.24,.33,dark,.84);
+  box(0,.95,-.30,.15,.59,.15,black);
   const phase=T*36;
   for(let j=0;j<4;j++){
-   const a=phase+j*PI*.5,p=(r,d)=>[r*sin(a)+d*cos(a),1.21,r*cos(a)-d*sin(a)-.14];
-   quad(p(.13,-.10),p(3.55,-.11),p(3.65,.075),p(.13,.13),black);
-   quad(p(3.30,-.10),p(3.60,-.11),p(3.60,.08),p(3.30,.10),0xd7bc64);
+   const a=phase+j*PI*.5,p=(r,d)=>[r*sin(a)+d*cos(a),1.25,r*cos(a)-d*sin(a)-.30];
+   quad(p(.14,-.12),p(3.68,-.13),p(3.76,.07),p(.14,.13),black);
+   quad(p(3.49,-.12),p(3.73,-.13),p(3.73,.07),p(3.49,.10),light);
   }
   const tail=T*57;
-  for(let j=0;j<3;j++){let a=tail+j*PI*2/3;tri([.12,.45,-3.78],[.12,.45+.71*cos(a),-3.78+.71*sin(a)],[.12,.45+.65*cos(a+.22),-3.78+.65*sin(a+.22)],black)}
+  for(let j=0;j<3;j++){let a=tail+j*PI*2/3;tri([.14,.62,-4.12],[.14,.62+.69*cos(a),-4.12+.69*sin(a)],[.14,.62+.61*cos(a+.23),-4.12+.61*sin(a+.23)],black)}
   base();
  }
- if(h.flight){
-  const f=clamp((T-h.flight.at)/.84,0,1),target=targetKarka39(),end=point(target.q,target.u,target.h),a=h.flight.from;
-  const P=a.map((w,i)=>mix(w,end[i],f)+(i===1?2.1*sin(f*PI):0));
-  const Q=a.map((w,i)=>mix(w,end[i],max(0,f-.09))+(i===1?2.1*sin(max(0,f-.09)*PI):0));
-  base();beam(Q,P,.16,0xe4bb6a);beam(Q,P,.088,0xffeee1);
-  for(let j=1;j<=5;j++){
-   const u=max(0,f-j*.053),p=a.map((w,i)=>mix(w,end[i],u)+(i===1?2.1*sin(u*PI):0)),r=.15+j*.042;
+ if(h.flight&&!karkaTunnel(s)){
+  const f=clamp((T-h.flight.at)/.56,0,1),target=targetKarka39(),end=point(target.q,target.u,target.h),a=h.flight.from;
+  const arc=u=>a.map((w,i)=>mix(w,end[i],u)+(i===1?1.5*sin(u*PI):0));
+  const P=arc(f),Q=arc(max(0,f-.13));
+  base();beam(Q,P,.20,0xe4bb6a);beam(Q,P,.105,0xffeee1);
+  for(let j=1;j<=6;j++){
+   const p=arc(max(0,f-j*.051)),r=.16+j*.044;
    tri([p[0]-r,p[1],p[2]],[p[0]+r,p[1],p[2]],[p[0],p[1]+r*1.5,p[2]],j<3?0xd2b7a1:0xa3a09a);
   }
  }
@@ -4332,7 +4403,7 @@ function soundFrame(){
  vol(voices.tyres.amp,floor7*skid*skid*.33*(1-.74*loose-.6*wet),.009)
  vol(voices.boost.amp,boosting?.395:0,.035)
  voices.boost.filter.frequency.setTargetAtTime(690+v*19+250*sin(t*15),now,.04)
- vol(voices.gust.amp,storm?intensity*[.032,.106,.135,.195][bt]*(.8+.19*sin(t*3)):0)
+ vol(voices.gust.amp,(storm?intensity*[.032,.106,.135,.195][bt]*(.8+.19*sin(t*3)):0)+(track===7&&started&&!karkaTunnel(s)?(.038+.019*sin(t*36)):0),.018)
  if(boosting&&!lastFlame){burst(4900,.34,.69);quietMusic(.55)}
  lastFlame=boosting
  voices.tyres.filter.frequency.setTargetAtTime(670+skid*482+100*sin(t*26),now,.022)
@@ -5677,7 +5748,7 @@ function step(dt){
  if(track===5)moveTraffic(dt)
  t+=dt
  if(track===7&&!karkaTunnel(s)&&x<-karkaWidth(s,-1)-.03){beginKarkaFall37();return}
- if(track===7)updateKarka39();
+ if(track===7)updateKarka39(dt);
  if(showGo11&&t>=.75){showGo11=0;stage11()}
  if(smoke11)smoke11=max(0,smoke11-dt*1.8)
  const airborne28=airY>0;suspension(dt,prior,grade);if(pan28){if(airborne28&&!airY&&pan28.rampAir){pan28.rampAir=false;pan28.airSpeed31=0;pan28.launchTurbo31=1;pan28.rampEnd=t+3;v=max(v,ceiling()*panMultiplier28());powerNotice21('ATERRIZAJE · VELOCIDAD ×2 · 3 s','#a7ff9d')}panRampAdvance32(beforeS28,beforeX28);panCross28(beforeS28,beforeX28)}
@@ -5864,7 +5935,7 @@ function render(){
  if(typeof drawRemote==='function')drawRemote();if(!net.race)projectName(g,eye,d,pitch11);else $('ghostTag').hidden=true
  drawAir();burnout11(eye,d,pitch11);drawPower21(eye,d,pitch11);drawPan29(eye,d,pitch11);nitroHUD();powerHud21();mini(g);$('time').textContent=fmt(raceTime21());hudText('km',Math.round((v+reverse)*3.6*(t<slowEnd?.5:1)))
  hudText('gear',reverse?'R':gear);tach11()
- hudText('note',t<slowEnd?'RAYO · −50 %':t<pursuitEnd?'PATRULLA · '+(pursuitEnd-t).toFixed(1)+' s':red11?(keys.gas?'': 'ACELERA PARA SALIR'):!v&&!keys.gas?'ACELERA':reverse?'REVERSA':wall?(wall>0?'◀ GIRA A LA IZQUIERDA':'GIRA A LA DERECHA ▶'):impact>.17?'IMPACTO · '+crashName:skid>.52?'DERRAPE':keys.hand?'FRENO DE MANO':ground?(track===7?'TIERRA':terrain[ground][0]):'')
+ hudText('note',t<slowEnd?'RAYO · −50 %':t<pursuitEnd?'PATRULLA · '+(pursuitEnd-t).toFixed(1)+' s':red11?(keys.gas?'': 'ACELERA PARA SALIR'):!v&&!keys.gas?'ACELERA':reverse?'REVERSA':wall?(wall>0?'◀ GIRA A LA IZQUIERDA':'GIRA A LA DERECHA ▶'):impact>.17?'IMPACTO · '+crashName:skid>.52?'DERRAPE':keys.hand?'FRENO DE MANO':ground&&track!==7?terrain[ground][0]:'')
  let gap=g?Math.round(g[1]-s):0
  hudText('delta',!prev?'':(!g||raceTime21()>=prev[prev.length-1][0])?'FANTASMA EN META':abs(gap)<2?'FANTASMA A LA PAR':'FANTASMA　'+abs(gap)+' m '+(gap>0?'DELANTE':'DETRÁS'))
  paceDisplay();panHud28()
